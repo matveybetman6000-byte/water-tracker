@@ -163,18 +163,22 @@ function Gauge({ pct, splash, colors }) {
         <circle cx="50" cy="50" r="48.5" fill="url(#glass)" stroke="#e2e8f0" strokeOpacity=".5" strokeWidth=".8"/>
         <path d="M13 42C16 24 30 12 47 9C33 18 24 28 20 45C17 50 12 49 13 42Z" fill="#fff" opacity=".4"/>
         <path d="M28 90Q50 99 74 89" fill="none" stroke="#fff" strokeOpacity=".5" strokeLinecap="round"/>
-        {pct >= 100 && <g className="pour">
-          {[['M11 72C19 86 21 98 21 148',8,0],['M50 97C51 112 49 128 50 148',6,.5],['M89 72C81 86 80 100 80 148',7,.25]].map(([path,size,w]) => <g key={path} fill="none" strokeLinecap="round">
-            <path d={path} strokeWidth={size+6} opacity=".18" style={{ stroke:colors[1] }}/>
-            <path d={path} strokeWidth={size} opacity=".9" style={{ stroke:colors[1], transition:ease }}/>
-            <path d={path} strokeWidth={size/3} className="gush" style={{ stroke:colors[0], animationDelay:w+'s' }}/>
-          </g>)}
-          <path d="M6 70C14 92 32 101 50 101S86 92 94 70C86 87 69 94 50 94S14 87 6 70Z" style={{ fill:colors[1] }}/>
-          <ellipse cx="50" cy="149" rx="48" ry="4.5" opacity=".75" style={{ fill:colors[1] }}/>
-          {[21,50,80].map((x,n) => <ellipse key={x} className="ring" cx={x} cy="148" rx="9" ry="2.5" fill="none" style={{ stroke:colors[0], animationDelay:n*.3+'s', transformOrigin:`${x}px 148px` }}/>)}
-          {[[10,132,-9,0],[30,140,8,.3],[41,138,-7,.6],[60,140,9,.15],[71,136,-8,.45],[91,132,10,.7]].map(([x,y,dx,w]) => <circle key={x} className="spray" cx={x} cy={y+8} r="2" style={{ fill:colors[0], '--dx':dx+'px', animationDelay:w+'s' }}/>)}
-          {[[7,86,0],[33,103,.5],[67,103,.9],[94,84,.3]].map(([x,y,w]) => <circle key={x} className="fall" cx={x} cy={y} r="2.8" style={{ fill:colors[1], animationDelay:w+'s' }}/>)}
-        </g>}
+        {pct >= 100 && (() => {
+          const count = pct < 150 ? 3 : Math.min(10, 4 + Math.floor((pct-150)/25));
+          const xs = [21,79,50,35,65,11,89,43,57,28].slice(0, count);
+          const size = count > 6 ? 4.5 : 6;
+          return <g className="pour">
+            {xs.map((x,n) => { const y = 48 + Math.sqrt(2304 - (x-50)**2), bend = (x-50)*.08, path = `M${x} ${y} C${x+bend} ${y+16} ${x} 125 ${x} 148`, delay = (n*.17)%1 + 's';
+              return <g key={x} fill="none" strokeLinecap="round">
+                <path d={path} strokeWidth={size+5} opacity=".18" style={{ stroke:colors[1] }}/>
+                <path d={path} strokeWidth={size} opacity=".9" style={{ stroke:colors[1], transition:ease }}/>
+                <path d={path} strokeWidth={size/3} className="gush" style={{ stroke:colors[0], animationDelay:delay }}/>
+                <ellipse className="ring" cx={x} cy="148" rx="7" ry="2" style={{ stroke:colors[0], animationDelay:delay, transformOrigin:`${x}px 148px` }}/>
+                <circle className="spray" cx={x} cy="141" r="1.8" style={{ fill:colors[0], stroke:'none', '--dx':(n%2 ? 9 : -9)+'px', animationDelay:delay }}/>
+              </g>; })}
+            <path d="M6 70C14 92 32 101 50 101S86 92 94 70C86 87 69 94 50 94S14 87 6 70Z" style={{ fill:colors[1] }}/>
+            <ellipse cx="50" cy="149" rx="48" ry={3 + count*.5} opacity=".75" style={{ fill:colors[1] }}/>
+          </g>; })()}
       </svg>
       {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border border-slate-200 pointer-events-none" initial={{ scale:1, opacity:.8 }} animate={{ scale:1.18, opacity:0 }} transition={{ duration:.7 }}/>}
       <div className="absolute inset-0 grid place-items-center font-bold text-[clamp(26px,8vw,44px)]" style={{ textShadow:'0 1px 3px #000,0 0 14px #000' }}>{pct}%</div>
@@ -189,7 +193,7 @@ const Drop = ({ full, colors }) => (
 );
 
 const local = t => new Date(t - new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
-const RU = Object.entries({'Hydration':'Гидратация','Optimal':'Отлично','Time to sip':'Пора глотнуть','remaining':'осталось','Last sip':'Последний глоток','Best day':'Лучший день','Avg sip':'Средний глоток','Peak time':'Пик','Morning':'утро','Afternoon':'день','Evening':'вечер','Export JSON':'Экспорт JSON','Design':'Дизайн','Hold the sphere to pour':'Держите сферу, чтобы налить','At this pace: goal by':'В таком темпе цель к','At this pace: not today':'В таком темпе не сегодня','Caffeine':'Кофеин','mg':'мг','late coffee may disturb sleep':'поздний кофе мешает сну','Good morning. First glass':'Доброе утро. Первый стакан','My bottle':'Моя бутылка','Sound':'Звук','Auto +500 ml on hot days (27°C+)':'+500 мл в жару (от 27°C)','Share month':'Поделиться месяцем','Import JSON':'Импорт JSON','Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
+const RU = Object.entries({'Hydration':'Гидратация','Optimal':'Отлично','Time to sip':'Пора глотнуть','remaining':'осталось','Last sip':'Последний глоток','Best day':'Лучший день','Avg sip':'Средний глоток','Peak time':'Пик','Morning':'утро','Afternoon':'день','Evening':'вечер','Export JSON':'Экспорт JSON','Design':'Дизайн','Delete all water today':'Удалить всю воду за сегодня','Delete all of today’s drinks? This cannot be undone.':'Удалить все напитки за сегодня? Отменить будет нельзя.','Delete':'Удалить','Hold the sphere to pour':'Держите сферу, чтобы налить','At this pace: goal by':'В таком темпе цель к','At this pace: not today':'В таком темпе не сегодня','Caffeine':'Кофеин','mg':'мг','late coffee may disturb sleep':'поздний кофе мешает сну','Good morning. First glass':'Доброе утро. Первый стакан','My bottle':'Моя бутылка','Sound':'Звук','Auto +500 ml on hot days (27°C+)':'+500 мл в жару (от 27°C)','Share month':'Поделиться месяцем','Import JSON':'Импорт JSON','Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
 function translate(lang) {
   if (lang !== 'ru') return;
   const tr = x => RU.reduce((a,[r,v]) => a.replace(r,v), x);
@@ -288,6 +292,7 @@ function App() {
   const today = dayKey(new Date());
   const goal = s.goal + (s.hot === today ? 500 : 0);
   const [edit, setEdit] = useState(null);
+  const [wipe, setWipe] = useState(false);
   useEffect(() => { const k = s.skin || 'obsidian'; document.body.dataset.skin = k; document.querySelector('meta[name=theme-color]').content = '#000000'; }, [s.skin]);
   useEffect(() => { const id = setTimeout(() => { document.body.classList.add('ready'); document.getElementById('splash')?.classList.add('out'); }, Math.max(0, 700 - performance.now())); return () => clearTimeout(id); }, []);
   useEffect(() => translate(s.lang), [s.lang]);
@@ -462,6 +467,14 @@ function App() {
           <h2 className="font-bold">Today’s log</h2>
           <span className="text-sm text-[#7A828E]">{litres(total)}</span>
         </div>
+        {todays.length > 0 && !wipe && <button className="w-full my-3 py-3 rounded-full border border-red-400/50 text-red-300 font-bold" onClick={() => setWipe(true)}>Delete all water today</button>}
+        {todays.length > 0 && wipe && <div role="alertdialog" aria-label="Confirm delete" className="my-3 rounded-2xl border border-red-400/50 p-3 space-y-3 text-center">
+          <p className="font-bold">Delete all of today’s drinks? This cannot be undone.</p>
+          <div className="flex gap-2">
+            <button className="flex-1 py-3 rounded-full bg-white/10 font-bold" onClick={() => setWipe(false)}>Cancel</button>
+            <button className="flex-1 py-3 rounded-full bg-red-600 text-white font-bold" onClick={() => { setS(p => ({ ...p, log:p.log.filter(e => dayKey(new Date(e.t)) !== dayKey(new Date())) })); setToast(null); setWipe(false); }}>Delete</button>
+          </div>
+        </div>}
         {!todays.length && <p className="text-sm text-[#7A828E] py-3">No water logged yet. Tap + to add your first glass.</p>}
         <ul>
           <AnimatePresence initial={false}>
