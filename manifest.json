@@ -24,5 +24,27 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "+250 ml",
+   "url": "./?add=250",
+   "icons": [
+    {
+     "src": "drop-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "+500 ml",
+   "url": "./?add=500",
+   "icons": [
+    {
+     "src": "drop-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
  ]
 }
