@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Water Tracker Widget</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e1724">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="A water tracker with an Android-style home screen widget and companion app. Log glasses, set a daily goal, keep a streak and review history. Dark navy with an animated cyan water gauge. A hydration or drink-water reminder style dashboard.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#0e1724;color:#fff;font-family:'Nunito Sans',system-ui,sans-serif}
+.card{border-radius:24px;border:1px solid #27425a;background:linear-gradient(165deg,#132f47,#0f1b2b 75%);box-shadow:inset 0 1px 0 #ffffff0d,0 18px 40px #0006}
+button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>window.react = window.React;</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide-react@0.383.0/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/framer-motion@11.2.10/dist/framer-motion.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+const { motion, AnimatePresence, MotionConfig } = window.Motion;
+const { Plus, Undo2, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
+
+const KEY = 'water-tracker-v1';
+const SIZES = [250, 330, 500];
+const dayKey = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate()-n); return d; };
+const litres = ml => +(ml/1000).toFixed(2) + ' L';
+
+function demo() {
+  const log = [];
+  for (let n = 6; n >= 0; n--) for (let i = 0; i < (n ? 8 : 5); i++) {
+    const d = daysAgo(n);
+    if (n) d.setHours(8+i, 15);
+    else d.setTime(Math.max(new Date().setHours(0,0,0,0), Date.now()-(4-i)*36e5));
+    log.push({ id: `${n}-${i}`, ml: 250, t: d.getTime(), goal: 2000 });
+  }
+  return { log, goal: 2000, size: 250, sound: true };
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.log)) return s; } catch (e) {}
+  return demo();
+}
+
+let audio;
+function plink() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.setValueAtTime(420, t);
+    o.frequency.exponentialRampToValueAtTime(1100, t+.12);
+    g.gain.setValueAtTime(.15, t);
+    g.gain.exponentialRampToValueAtTime(.001, t+.22);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t+.23);
+  } catch (e) {}
+}
+
+const WAVE = 'M0 0' + ' q12.5 -5 25 0 t25 0'.repeat(4) + ' V130 H0Z';
+
+function Gauge({ pct, splash }) {
+  const level = pct ? 100 - Math.min(pct,100) : 108;
+  const wave = (fill, from, to, dur, dy) => (
+    <motion.g animate={{ x: [from,to] }} transition={{ duration: dur, repeat: Infinity, ease: 'linear' }}>
+      <path d={WAVE} fill={fill} transform={`translate(0 ${dy})`} />
+    </motion.g>
+  );
+  return (
+    <div className="relative aspect-square w-full" role="img" aria-label={`${pct}% of daily goal`}>
+      <div className="absolute inset-0 rounded-full overflow-hidden bg-white/10 border-2 border-sky-200/40 shadow-[0_0_28px_#3db5e555]" style={{ isolation:'isolate' }}>
+        <svg viewBox="0 0 100 100" className="w-full h-full">
+          <motion.g initial={false} animate={{ y: level }} transition={{ type:'spring', stiffness:60, damping:12 }}>
+            {wave('#2778b8', -50, 0, 4.5, -3)}
+            {wave('#4fd0ee', 0, -50, 3, 0)}
+          </motion.g>
+        </svg>
+      </div>
+      <AnimatePresence>
+        {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border-2 border-cyan-300 pointer-events-none"
+          initial={{ scale:1, opacity:.9 }} animate={{ scale:1.3, opacity:0 }} transition={{ duration:.7 }} />}
+      </AnimatePresence>
+      {splash > 0 && [-32,-16,0,16,32].map((x,i) => (
+        <motion.span key={`${splash}-${i}`} className="absolute left-1/2 top-1/2 w-2 h-2 rounded-full bg-cyan-200 pointer-events-none"
+          initial={{ x:0, y:0, opacity:1 }} animate={{ x, y:[0,-50-(i%2)*14,10], opacity:[1,1,0] }} transition={{ duration:.8 }} />
+      ))}
+      <div className="absolute inset-0 grid place-items-center font-extrabold text-[clamp(26px,8vw,44px)]" style={{ textShadow:'0 2px 8px #0b2a40aa' }}>{pct}%</div>
+    </div>
+  );
+}
+
+const Drop = ({ full, last }) => (
+  <motion.svg viewBox="0 0 24 34" className="w-full max-w-[24px]" initial={false}
+    animate={{ scale: last ? [1,1.35,1] : 1 }}
+    style={last ? { filter:'drop-shadow(0 0 5px #a8f0ff)' } : null}>
+    <path d="M12 2C12 2 2 16 2 23a10 9.5 0 0 0 20 0C22 16 12 2 12 2Z" strokeWidth="2"
+      fill={last ? '#b5f1ff' : full ? '#4fd0f7' : 'none'} stroke={last ? '#d9f8ff' : full ? '#4fd0f7' : '#3d85a8'} />
+  </motion.svg>
+);
+
+function App() {
+  const [s, setS] = useState(load);
+  const [splash, setSplash] = useState(0);
+  const [, tick] = useState(0);
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }, [s]);
+  useEffect(() => { const id = setInterval(() => tick(n => n+1), 30000); return () => clearInterval(id); }, []);
+
+  const today = dayKey(new Date());
+  const days = {};
+  s.log.forEach(e => { const k = dayKey(new Date(e.t)); days[k] = days[k] || { ml:0 }; days[k].ml += e.ml; days[k].goal = e.goal; });
+  const todays = s.log.filter(e => dayKey(new Date(e.t)) === today);
+  const total = todays.reduce((a,e) => a+e.ml, 0);
+  const glasses = Math.ceil(s.goal / s.size);
+  const drunk = Math.floor(total / s.size);
+  const pct = Math.floor(total / s.goal * 100);
+  const met = n => { const d = days[dayKey(daysAgo(n))]; return d && d.ml >= (n ? d.goal : s.goal); };
+  let streak = 0;
+  for (let n = 1; met(n); n++) streak++;
+  if (met(0)) streak++;
+
+  const add = ml => {
+    const cutoff = daysAgo(90).getTime();
+    setS(p => ({ ...p, log: [...p.log.filter(e => e.t > cutoff), { id: `${Date.now()}-${Math.random()}`, ml, t: Date.now(), goal: p.goal }] }));
+    setSplash(n => n+1);
+    if (s.sound) plink();
+    navigator.vibrate?.(15);
+  };
+  const remove = id => setS(p => ({ ...p, log: p.log.filter(e => e.id !== id) }));
+  const undo = () => todays.length && remove(todays[todays.length-1].id);
+  const setGoal = d => setS(p => ({ ...p, goal: Math.min(5000, Math.max(500, p.goal+d)) }));
+  const round = 'grid place-items-center h-12 w-12 rounded-full active:scale-90 transition disabled:opacity-30';
+
+  return (
+    <main className="max-w-md mx-auto p-4 space-y-4">
+      <header className="flex items-center justify-between pt-2">
+        <h1 className="text-2xl font-extrabold">Water tracker</h1>
+        <button className={round} aria-label={s.sound ? 'Mute sound' : 'Turn sound on'} onClick={() => setS(p => ({ ...p, sound: !p.sound }))}>
+          {s.sound ? <Volume2 size={20}/> : <VolumeX size={20}/>}
+        </button>
+      </header>
+
+      <section className="card p-4" aria-label="Hydration widget">
+        <div className="grid grid-cols-[38%_1fr] gap-4 items-center">
+          <Gauge pct={pct} splash={splash} />
+          <div className="min-w-0">
+            <div className="text-xs font-bold tracking-[.14em] text-[#4fc3f7]" style={{ textShadow:'0 0 10px #4fc3f788' }}>HYDRATION</div>
+            <div className="font-extrabold leading-tight text-[clamp(18px,5.6vw,27px)]" aria-live="polite">{drunk} of {glasses} glasses</div>
+            <div className="text-sm text-[#7a91a3]">{total >= s.goal ? 'Goal reached today' : `${litres(s.goal-total)} to go today`}</div>
+            <div className="grid grid-cols-8 gap-1 mt-3">
+              {Array.from({ length: glasses }, (_,i) => <Drop key={i} full={i < drunk} last={i === drunk-1} />)}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 mt-4">
+          <div className="flex flex-1 rounded-full bg-black/25 p-1" role="group" aria-label="Glass size">
+            {SIZES.map(v => <button key={v} aria-pressed={s.size===v} onClick={() => setS(p => ({ ...p, size:v }))}
+              className={`flex-1 h-10 rounded-full text-xs font-bold ${s.size===v ? 'bg-[#1f4e6b] text-white' : 'text-[#7a91a3]'}`}>{v}ml</button>)}
+          </div>
+          <button className={`${round} bg-white/5`} onClick={undo} disabled={!todays.length} aria-label="Undo last drink"><Minus/></button>
+          <button className={`${round} bg-[#4fc3f7] text-[#0e1724]`} onClick={() => add(s.size)} aria-label={`Add ${s.size} ml`}><Plus strokeWidth={3}/></button>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-3 gap-2">
+        {SIZES.map(v => <motion.button whileTap={{ scale:.93 }} key={v} onClick={() => add(v)}
+          className="card py-3 flex flex-col items-center gap-1 font-bold"><GlassWater size={20} color="#4fc3f7"/>+{v}ml</motion.button>)}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <section className="card p-4">
+          <Flame color="#ffb561"/>
+          <div className="text-xl font-extrabold mt-2">{streak}-day streak</div>
+          <div className="text-xs text-[#7a91a3]">{met(0) ? 'Today counts' : 'Reach today’s goal to extend it'}</div>
+        </section>
+        <section className="card p-4">
+          <h2 className="text-sm text-[#7a91a3]">Daily goal</h2>
+          <div className="text-xl font-extrabold">{litres(s.goal)}</div>
+          <div className="flex gap-2 mt-1">
+            <button className={`${round} bg-white/5`} onClick={() => setGoal(-250)} aria-label="Lower goal by 250 ml"><Minus size={18}/></button>
+            <button className={`${round} bg-white/5`} onClick={() => setGoal(250)} aria-label="Raise goal by 250 ml"><Plus size={18}/></button>
+          </div>
+        </section>
+      </div>
+
+      <section className="card p-4">
+        <div className="flex justify-between items-baseline">
+          <h2 className="font-extrabold">Today’s log</h2>
+          <span className="text-sm text-[#7a91a3]">{litres(total)}</span>
+        </div>
+        {!todays.length && <p className="text-sm text-[#7a91a3] py-3">No water logged yet. Tap + to add your first glass.</p>}
+        <ul>
+          <AnimatePresence initial={false}>
+            {[...todays].reverse().map(e => (
+              <motion.li key={e.id} layout initial={{ opacity:0, x:-20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:20 }}
+                className="flex items-center gap-3 py-2 border-t border-white/5">
+                <GlassWater size={18} color="#4fc3f7"/>
+                <b className="flex-1">{e.ml} ml</b>
+                <time className="text-sm text-[#7a91a3]">{new Date(e.t).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</time>
+                <button className="p-2 text-[#7a91a3]" onClick={() => remove(e.id)} aria-label="Delete entry"><Undo2 size={16}/></button>
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+      </section>
+
+      <button className="w-full py-3 text-sm text-[#7a91a3] underline" onClick={() => setS(p => ({ ...p, log: [] }))}>Clear all history (including demo data)</button>
+    </main>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<MotionConfig reducedMotion="user"><App/></MotionConfig>);
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
