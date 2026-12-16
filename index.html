@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Water Tracker Widget</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0e1724">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="drop-192.png">
+<link rel="apple-touch-icon" href="drop-touch.png">
 <meta name="claude:search" content="A water tracker with an Android-style home screen widget and companion app. Log glasses, set a daily goal, keep a streak and review history. Dark navy with an animated cyan water gauge. A hydration or drink-water reminder style dashboard.">
-<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <style>
 :root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:#0e1724;color:#fff;font-family:'Nunito Sans',system-ui,sans-serif}
+body{margin:0;background:#000000;color:#fff;font-family:Inter,system-ui,sans-serif}
 .card{border-radius:24px;border:1px solid #27425a;background:linear-gradient(165deg,#132f47,#0f1b2b 75%);box-shadow:inset 0 1px 0 #ffffff0d,0 18px 40px #0006}
-button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
+button:focus-visible{outline:2px solid #E5E7EB;outline-offset:2px}
 .drip,.ripple{animation:drip 2.4s cubic-bezier(.55,0,.9,.6) infinite;transition:fill .8s,stroke .8s}
 .ripple{animation-name:ripple;animation-timing-function:ease-out;fill:none;stroke-width:1.2;opacity:0}
 @keyframes drip{0%{transform:scale(.1);opacity:1}45%{transform:translateY(0) scale(1)}55%{transform:translateY(2px) scale(.85,1.3)}78%{transform:translateY(24px) scale(.75,1.15);opacity:1}79%,100%{transform:translateY(24px) scale(.75);opacity:0}}
@@ -25,9 +25,29 @@ button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.drip,.ripple{animation:none}}
 body[data-theme=sunset]{background:#1f1220}body[data-theme=sunset] .card{background:linear-gradient(165deg,#4a2140,#241426);border-color:#6d3656}
 body[data-theme=amoled]{background:#000}body[data-theme=amoled] .card{background:#080a0d;border-color:#1c2630}
+body{background:radial-gradient(120% 45% at 50% 0,rgba(200,220,255,.09),#000 70%) #000 no-repeat;color:#F5F7FA;font-variant-numeric:tabular-nums;min-height:100vh;touch-action:manipulation}
+.card{border-radius:28px;background:rgba(18,19,22,.75);backdrop-filter:blur(24px);border:1px solid #ffffff14;box-shadow:inset 0 1px 0 #ffffff24}
+button{transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .25s}button:active{transform:scale(.96);border-color:#e0f2fe}
+button.card{background:#0D0E11;border-color:#ffffff26;border-radius:999px}
+.chrome{background:linear-gradient(160deg,#fff,#aab2bf 55%,#e5e7eb);color:#000;box-shadow:0 0 14px #cbd5e155}
+.label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#94A3B8}
+.party{overflow:hidden;border-color:#bae6fd;box-shadow:0 0 30px #bae6fd66}.party::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#e0f2fe44 50%,transparent 65%);animation:shim 1.4s ease-out forwards;pointer-events:none}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.wave{animation:wv 4.5s linear infinite}@keyframes wv{to{transform:translateX(-50px)}}
+.sway{animation:sw 6s ease-in-out infinite alternate;transform-origin:50px 50px}@keyframes sw{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.bub{animation:bub 3.5s ease-in infinite}@keyframes bub{from{transform:translateY(0);opacity:.8}to{transform:translateY(-45px);opacity:0}}
+.flow{fill:none;stroke-width:2;stroke-linecap:round;stroke-dasharray:30 3;animation:fl 2s linear infinite}@keyframes fl{to{stroke-dashoffset:-66}}
+.sheet{animation:up .45s cubic-bezier(.22,1,.36,1)}@keyframes up{from{transform:translateY(100%)}}
+#splash{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center;transition:opacity .45s,transform .45s}#splash.out{opacity:0;transform:scale(.92);pointer-events:none}
+#splash svg{width:44px;animation:spin 1.4s linear infinite}#splash circle{fill:none;stroke:#E5E7EB;stroke-width:3;stroke-linecap:round;animation:arc 1.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes arc{0%{stroke-dasharray:1 126;stroke-dashoffset:0}50%{stroke-dasharray:90 126;stroke-dashoffset:-32}100%{stroke-dasharray:90 126;stroke-dashoffset:-124}}
+.ready main>*:not(.fixed){animation:rise .6s cubic-bezier(.22,1,.36,1) backwards}.ready main>:nth-child(2){animation-delay:.08s}.ready main>:nth-child(3){animation-delay:.16s}.ready main>:nth-child(4){animation-delay:.24s}.ready main>:nth-child(n+5){animation-delay:.32s}
+@keyframes rise{from{opacity:0;translate:0 16px}}
+@media(prefers-reduced-motion:reduce){.wave,.sway,.bub,.flow,.ready main>*:not(.fixed){animation:none}}
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Loading"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20"/></svg></div>
 <div id="root"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -38,21 +58,21 @@ body[data-theme=amoled]{background:#000}body[data-theme=amoled] .card{background
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useRef } = React;
 const { motion, AnimatePresence, MotionConfig } = window.Motion;
-const { Plus, X, Settings, Coffee, CupSoda, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
+const { Plus, X, Settings, Coffee, CupSoda, Snowflake, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
 
 const KEY = 'water-tracker-v1';
 const SIZES = [250, 330, 500];
 const DRINKS = { Water:1, Tea:.9, Juice:.85, Coffee:.8, Milk:.9, Soda:.8 };
 const eff = e => e.eff ?? e.ml;
 const stamp = d => new Date(d).setHours(0,0,0,0);
-const COLORS = { Water:['#38bdf8','#0ea5e9'], Tea:['#f59e0b','#d97706'], Juice:['#fb923c','#f97316'], Coffee:['#92400e','#78350f'], Milk:['#e2e8f0','#cbd5e1'], Soda:['#ec4899','#db2777'] };
+const COLORS = { Water:['#E0F2FE','#7DD3FC','#38BDF8'], Tea:['#FDE68A','#D97706','#92400E'], Juice:['#FDBA74','#EA580C','#9A3412'], Coffee:['#D6B28D','#78350F','#3B1A08'], Milk:['#FFFFFF','#E2E8F0','#94A3B8'], Soda:['#FBCFE8','#DB2777','#831843'] };
 const mins = t => +t.slice(0,2)*60 + +t.slice(3);
 const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
 const DEF = { sizes:[250,330,500], lang:'en', theme:'ocean', hot:'', drink:'Water', freezes:[], rem:{ on:false, every:2, from:'09:00', to:'22:00', last:0 }, weight:70, act:'Low' };
 async function notify(body) {
   try {
     const r = await navigator.serviceWorker.ready;
-    await r.showNotification('Water Tracker', { body, icon:'icon-192.png', tag:'water', renotify:true, actions:[{ action:'add', title:'+250ml' }] });
+    await r.showNotification('Water Tracker', { body, icon:'drop-192.png', tag:'water', renotify:true, actions:[{ action:'add', title:'+250ml' }] });
   } catch (e) {}
 }
 const dayKey = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
@@ -89,56 +109,56 @@ function plink() {
   } catch (e) {}
 }
 
-const WAVE = 'M0 0' + ' q12.5 -5 25 0 t25 0'.repeat(4) + ' V130 H0Z';
-
+const WAVE = 'M-50 0' + ' q12.5 -5 25 0 t25 0'.repeat(6) + ' V160 H-50Z';
 function Gauge({ pct, splash, colors }) {
-  const level = pct ? 100 - Math.min(pct,100) : 108;
-  const wave = (fill, from, to, dur, dy) => (
-    <motion.g animate={{ x: [from,to] }} transition={{ duration: dur, repeat: Infinity, ease: 'linear' }}>
-      <path d={WAVE} style={{ fill, transition:'fill .8s' }} transform={`translate(0 ${dy})`} />
-    </motion.g>
-  );
+  const [tilt, setTilt] = useState(null);
+  useEffect(() => {
+    const on = e => e.gamma != null && setTilt(Math.round(Math.max(-18, Math.min(18, e.gamma))));
+    const ask = () => window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+    window.addEventListener('deviceorientation', on); window.addEventListener('click', ask, { once:true });
+    return () => { window.removeEventListener('deviceorientation', on); window.removeEventListener('click', ask); };
+  }, []);
+  const ease = 'all .6s cubic-bezier(.22,1,.36,1)';
   return (
     <div className="relative aspect-square w-full" role="img" aria-label={`${pct}% of daily goal`}>
-      <div className="absolute inset-0 rounded-full overflow-hidden bg-white/10 border-2 border-sky-200/40 " style={{ isolation:'isolate', boxShadow:`0 0 28px ${colors[0]}66`, transition:'box-shadow .8s' }}>
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          <motion.g initial={false} animate={{ y: level }} transition={{ type:'spring', stiffness:60, damping:12 }}>
-            {wave(colors[1], -50, 0, 4.5, -3)}
-            {wave(colors[0], 0, -50, 3, 0)}
-          </motion.g>
-        </svg>
-      </div>
-      {pct > 100 && <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible pointer-events-none" aria-hidden="true">
-        <path d="M5 72 C16 94 32 100.5 50 100.5 S84 94 95 72 C88 90 70 97 50 97 S12 90 5 72Z" style={{ fill:colors[0], transition:'fill .8s' }}/>
-        {[[28,93,.9],[52,98,0],[73,93,1.7]].map(([x,y,w]) => <g key={x}>
-          <g transform={`translate(${x} ${y})`}><path className="drip" d="M0 0C.5 3 4 5.5 4 8.5A4 4 0 1 1 -4 8.5C-4 5.5-.5 3 0 0Z" style={{ fill:colors[0], animationDelay:w+'s' }}/></g>
-          <g transform={`translate(${x} ${y+33})`}><ellipse className="ripple" rx="6" ry="1.8" style={{ stroke:colors[0], animationDelay:w+'s' }}/></g>
-        </g>)}
-      </svg>}
-      <AnimatePresence>
-        {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border-2 border-cyan-300 pointer-events-none"
-          initial={{ scale:1, opacity:.9 }} animate={{ scale:1.3, opacity:0 }} transition={{ duration:.7 }} />}
-      </AnimatePresence>
-      {splash > 0 && [-32,-16,0,16,32].map((x,i) => (
-        <motion.span key={`${splash}-${i}`} className="absolute left-1/2 top-1/2 w-2 h-2 rounded-full bg-cyan-200 pointer-events-none"
-          initial={{ x:0, y:0, opacity:1 }} animate={{ x, y:[0,-50-(i%2)*14,10], opacity:[1,1,0] }} transition={{ duration:.8 }} />
-      ))}
-      <div className="absolute inset-0 grid place-items-center font-extrabold text-[clamp(26px,8vw,44px)]" style={{ textShadow:'0 2px 8px #0b2a40aa' }}>{pct}%</div>
+      <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">{colors.map((c,i) => <stop key={i} offset={i/2} style={{ stopColor:c, transition:ease }}/>)}</linearGradient>
+          <radialGradient id="glass" cx=".4" cy=".35"><stop offset=".5" stopColor="#000" stopOpacity="0"/><stop offset=".9" stopColor="#cbd5e1" stopOpacity=".18"/><stop offset="1" stopColor="#fff" stopOpacity=".55"/></radialGradient>
+          <clipPath id="ball"><circle cx="50" cy="50" r="48"/></clipPath>
+        </defs>
+        <circle cx="50" cy="50" r="49" fill="#0b0d10"/>
+        <g clipPath="url(#ball)">
+          <g style={{ transform:`translateY(${pct ? 100-Math.min(pct,104) : 110}px)`, transition:'transform 1s cubic-bezier(.22,1,.36,1)' }}>
+            <g className={tilt === null ? 'sway' : ''} style={tilt === null ? null : { transform:`rotate(${-tilt}deg)`, transformOrigin:'50px 0', transition:'transform .3s' }}>
+              <path className="wave" style={{ animationDuration:'6.5s', animationDirection:'reverse' }} d={WAVE} fill="url(#liq)" opacity=".45" transform="translate(0 -3)"/>
+              <path className="wave" d={WAVE} fill="url(#liq)" opacity=".92" stroke="#f1f5f9" strokeWidth=".7"/>
+              {[[25,55,0],[62,70,1.2],[75,48,2.3],[42,80,.6]].map(([x,y,w]) => <circle key={x} className="bub" cx={x} cy={y} r="1.3" fill="#fff" style={{ animationDelay:w+'s' }}/>)}
+            </g>
+          </g>
+        </g>
+        <circle cx="50" cy="50" r="48.5" fill="url(#glass)" stroke="#e2e8f0" strokeOpacity=".5" strokeWidth=".8"/>
+        <path d="M13 42C16 24 30 12 47 9C33 18 24 28 20 45C17 50 12 49 13 42Z" fill="#fff" opacity=".4"/>
+        <path d="M28 90Q50 99 74 89" fill="none" stroke="#fff" strokeOpacity=".5" strokeLinecap="round"/>
+        {pct > 100 && <g>
+          {['M14 83C22 95 30 97 32 104V116','M36 97C42 101 46 101 47 108V112'].map(p => <path key={p} className="flow" d={p} style={{ stroke:colors[1], transition:ease }}/>)}
+          {[[32,117,0],[47,113,1.1]].map(([x,y,w]) => <g key={x} transform={`translate(${x} ${y})`}><path className="drip" d="M0 0C.5 3 3 4.5 3 6.5A3 3 0 1 1 -3 6.5C-3 4.5-.5 3 0 0Z" style={{ fill:colors[1], animationDelay:w+'s' }}/></g>)}
+        </g>}
+      </svg>
+      {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border border-slate-200 pointer-events-none" initial={{ scale:1, opacity:.8 }} animate={{ scale:1.18, opacity:0 }} transition={{ duration:.7 }}/>}
+      <div className="absolute inset-0 grid place-items-center font-bold text-[clamp(26px,8vw,44px)]" style={{ textShadow:'0 1px 3px #000,0 0 14px #000' }}>{pct}%</div>
     </div>
   );
 }
-
-const Drop = ({ full, last, colors }) => (
-  <motion.svg viewBox="0 0 24 34" className="w-full max-w-[24px]" initial={false}
-    animate={{ scale: last ? [1,1.35,1] : 1 }}
-    style={last ? { filter:`drop-shadow(0 0 5px ${colors[0]})` } : null}>
-    <path d="M12 2C12 2 2 16 2 23a10 9.5 0 0 0 20 0C22 16 12 2 12 2Z" strokeWidth="2"
-      style={{ fill: full ? colors[0] : 'transparent', stroke: last ? '#fff' : full ? colors[0] : colors[1], transition:'fill .8s, stroke .8s' }} />
-  </motion.svg>
+const Drop = ({ full, colors }) => (
+  <svg viewBox="0 0 24 34" className="w-full max-w-[20px]">
+    <path d="M12 2C12 2 2 16 2 23a10 9.5 0 0 0 20 0C22 16 12 2 12 2Z" style={{ fill: full ? colors[1] : '#ffffff0a', stroke: full ? colors[0] : '#ffffff40', transition:'all .6s' }}/>
+    <path d="M7 22q0-4 3-8" fill="none" stroke="#fff" strokeOpacity={full ? .8 : .25} strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
 );
 
 const local = t => new Date(t - new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
-const RU = Object.entries({'Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
+const RU = Object.entries({'Hydration':'Гидратация','Optimal':'Отлично','Time to sip':'Пора глотнуть','remaining':'осталось','Last sip':'Последний глоток','Best day':'Лучший день','Avg sip':'Средний глоток','Peak time':'Пик','Morning':'утро','Afternoon':'день','Evening':'вечер','Export JSON':'Экспорт JSON','Import JSON':'Импорт JSON','Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
 function translate(lang) {
   if (lang !== 'ru') return;
   const tr = x => RU.reduce((a,[r,v]) => a.replace(r,v), x);
@@ -163,7 +183,7 @@ function Stats({ s, info, goal }) {
   const now = new Date(), count = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate(), shift = (new Date(now.getFullYear(), now.getMonth(), 1).getDay()+6)%7;
   const share = () => {
     const c = document.createElement('canvas'); c.width = c.height = 1080; const x = c.getContext('2d'), ru = s.lang === 'ru';
-    x.fillStyle = '#0e1724'; x.fillRect(0,0,1080,1080); x.fillStyle = '#4fc3f7'; x.textAlign = 'center';
+    x.fillStyle = '#000000'; x.fillRect(0,0,1080,1080); x.fillStyle = '#E5E7EB'; x.textAlign = 'center';
     x.font = 'bold 70px sans-serif'; x.fillText(ru ? 'Моя неделя' : 'My week', 540, 300);
     x.font = 'bold 150px sans-serif'; x.fillText((avg(0)/1000).toFixed(1) + (ru ? ' л/день' : ' L/day'), 540, 560);
     x.font = '60px sans-serif'; x.fillText((ru ? 'Лучший стрик: ' : 'Best streak: ') + best, 540, 760);
@@ -171,18 +191,18 @@ function Stats({ s, info, goal }) {
   };
   return (
     <details className="card p-4">
-      <summary className="font-extrabold cursor-pointer">Statistics</summary>
+      <summary className="font-bold cursor-pointer">Statistics</summary>
       <div className="space-y-4 mt-3 text-sm">
         <div>{now.toLocaleDateString(s.lang === 'ru' ? 'ru' : 'en-US', { month:'long', year:'numeric' })}</div>
         <div className="grid grid-cols-7 gap-1 text-center">{Array.from({ length:shift }, (_,i) => <span key={'e'+i}/>)}{Array.from({ length:count }, (_,i) => { const n = now.getDate()-i-1; return <span key={i} className={`rounded-lg py-1 ${n >= 0 && info(n).met ? 'bg-sky-400 text-slate-900 font-bold' : 'bg-black/25'} ${n === 0 ? 'ring-1 ring-white' : ''}`}>{i+1}</span>; })}</div>
         <div>By hour</div>
         <div className="flex items-end gap-px h-16">{hours.map((v,i) => <div key={i} title={`${i}:00`} className="flex-1 bg-sky-400" style={{ height:`${v/Math.max(1,...hours)*100}%` }}/>)}</div>
-        <div className="flex justify-between text-xs text-[#7a91a3]"><span>0:00</span><span>12:00</span><span>23:00</span></div>
+        <div className="flex justify-between text-xs text-[#7A828E]"><span>0:00</span><span>12:00</span><span>23:00</span></div>
         {Object.entries(types).map(([k,v]) => <div key={k}><div className="flex justify-between"><span>{k}</span><span>{Math.round(v/all*100)}%</span></div><div className="h-2 rounded-full" style={{ width:`${v/all*100}%`, background:COLORS[k][0] }}/></div>)}
         <div className="grid grid-cols-3 gap-2 text-center"><div>Best streak<b className="block text-xl">{best}</b></div><div>Goal days<b className="block text-xl">{met}</b></div><div>vs last week<b className="block text-xl">{diff > 0 ? '+' : ''}{diff}%</b></div></div>
         <div>Badges</div>
         <div className="grid grid-cols-3 gap-2 text-center">{[[7,'🥉'],[30,'🥈'],[100,'🥇']].map(([n,m]) => <div key={n} className={best >= n ? '' : 'opacity-30 grayscale'}><span className="text-3xl block">{m}</span>{n} days</div>)}</div>
-        <button className="w-full rounded-full bg-[#4fc3f7] text-[#0e1724] font-bold py-2" onClick={share}>Share week</button>
+        <button className="w-full rounded-full bg-[#E5E7EB] text-[#000000] font-bold py-2" onClick={share}>Share week</button>
       </div>
     </details>
   );
@@ -195,10 +215,10 @@ function More({ s, setS, field, chip, today }) {
   return (
     <div className="space-y-3">
       <div className="flex gap-2 items-center"><b className="flex-1">Language</b>{['en','ru'].map(l => <button key={l} className={chip(s.lang===l)} onClick={() => { if (l === s.lang) return; localStorage.setItem(KEY, JSON.stringify({ ...s, lang:l })); location.reload(); }}>{l.toUpperCase()}</button>)}</div>
-      <div className="flex gap-1 items-center"><b className="flex-1">Theme</b>{[['ocean','🌊'],['sunset','🌇'],['amoled','⚫']].map(([t,i]) => <button key={t} aria-label={t} className={chip(s.theme===t)} onClick={() => set({ theme:t })}>{i}</button>)}</div>
+      <div className="flex gap-1">{[['chrome','Liquid Chrome'],['vivid','Vivid Drinks']].map(([k,t]) => <button key={k} className={chip((s.mode || 'vivid')===k)} onClick={() => set({ mode:k })}>{t}</button>)}</div>
       <div>Quick buttons, ml<div className="flex gap-2">{s.sizes.map((v,i) => <input key={i} type="number" className={field} defaultValue={v} onBlur={e => { const n = Math.round(+e.target.value); if (n > 0 && n <= 3000) set({ sizes:s.sizes.map((x,j) => j===i ? n : x) }); }}/>)}</div></div>
       <label className="flex justify-between">Hot day / workout +500 ml<input type="checkbox" className="w-6 h-6" checked={s.hot===today} onChange={e => set({ hot: e.target.checked ? today : '' })}/></label>
-      <div className="flex gap-2"><button className={chip(true)} onClick={csv}>Export CSV</button><button className={chip(true)} onClick={() => save('water-backup.json', JSON.stringify(s), 'application/json')}>Backup</button><label className={chip(true)+' text-center cursor-pointer'}>Restore<input type="file" accept=".json" className="hidden" onChange={restore}/></label></div>
+      <div className="flex gap-2"><button className={chip(true)} onClick={csv}>Export CSV</button><button className={chip(true)} onClick={() => save('water-backup.json', JSON.stringify(s), 'application/json')}>Export JSON</button><label className={chip(true)+' text-center cursor-pointer'}>Import JSON<input type="file" accept=".json" className="hidden" onChange={restore}/></label></div>
     </div>
   );
 }
@@ -216,12 +236,12 @@ function App() {
   const [party, setParty] = useState(0);
   const [tip, setTip] = useState(null);
   const [toast, setToast] = useState(null);
-  useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 5000); return () => clearTimeout(id); } }, [toast]);
+  useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 4000); return () => clearTimeout(id); } }, [toast]);
   useEffect(() => { if (party) { const id = setTimeout(() => setParty(0), 2500); return () => clearTimeout(id); } }, [party]);
   const today = dayKey(new Date());
   const goal = s.goal + (s.hot === today ? 500 : 0);
   const [edit, setEdit] = useState(null);
-  useEffect(() => { document.body.dataset.theme = s.theme; }, [s.theme]);
+  useEffect(() => { const id = setTimeout(() => { document.body.classList.add('ready'); document.getElementById('splash')?.classList.add('out'); }, Math.max(0, 700 - performance.now())); return () => clearTimeout(id); }, []);
   useEffect(() => translate(s.lang), [s.lang]);
   const lastT = s.log.reduce((m,e) => Math.max(m,e.t), 0);
   const hour = s.log.filter(e => e.t > Date.now()-36e5 && e.t <= Date.now()).reduce((a,e) => a+e.ml, 0);
@@ -241,7 +261,7 @@ function App() {
   const add = (ml, drink = s.drink) => {
     const cutoff = daysAgo(365).getTime();
     const id = `${Date.now()}-${Math.random()}`;
-    setToast({ id, text: `${drink} +${ml}ml` });
+    setToast({ id, text: `+${ml}ml ${drink}` });
     if (total < goal && total + Math.round(ml*DRINKS[drink]) >= goal) setParty(Date.now());
     setS(p => ({ ...p, liquid: drink, log: [...p.log.filter(e => e.t > cutoff), { id, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal + (p.hot === dayKey(new Date()) ? 500 : 0) }] }));
     setSplash(n => n+1);
@@ -275,7 +295,7 @@ function App() {
   };
   const toggleFreeze = () => setS(p => ({ ...p, freezes: frozen ? p.freezes.map(([a,b]) => [a, b ?? stamp(Date.now())]) : [...p.freezes, [stamp(Date.now()), null]] }));
   const suggested = Math.min(5000, Math.max(1000, Math.round((s.weight*33 + { Low:0, Medium:350, High:700 }[s.act])/250)*250));
-  const colors = COLORS[s.liquid || s.drink];
+  const colors = s.mode === 'chrome' ? ['#F1F5F9','#94A3B8','#475569'] : COLORS[s.liquid || s.drink];
   const Icon = { Water:GlassWater, Tea:Coffee, Coffee, Juice:CupSoda }[s.drink] || GlassWater;
   const last = todays[todays.length-1];
   const from = mins(s.rem.from), span = (mins(s.rem.to) - from + 1440) % 1440 || 1440;
@@ -286,98 +306,91 @@ function App() {
   const top = Math.max(goal, ...week.map(d => d.ml)) * 1.1;
   let next = clock(Math.max(Math.max(s.rem.last,lastT) + s.rem.every*36e5, Date.now()));
   if ((mins(next) - from + 1440) % 1440 > span) next = s.rem.from;
-  const chip = on => `flex-1 py-2 rounded-full text-xs font-bold ${on ? 'bg-[#1f4e6b] text-white' : 'text-[#7a91a3]'}`;
+  const chip = on => `flex-1 py-2 rounded-full text-xs font-bold ${on ? 'chrome' : 'text-[#7A828E]'}`;
   const field = 'w-full rounded-xl bg-black/30 p-2 text-white';
   const round = 'grid place-items-center h-12 w-12 rounded-full active:scale-90 transition disabled:opacity-30';
 
   return (
     <main className="max-w-md mx-auto p-4 space-y-4">
       <header className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-extrabold">Water tracker</h1>
-        <div className="flex"><button className={round} aria-label="Settings" onClick={() => { setSure(false); setOpen(true); }}><Settings size={20}/></button>
+        <h1 className="text-2xl font-bold">Hydration</h1>
+        <div className="flex"><button className={round} aria-label="Settings" onClick={() => { setSure(false); setOpen(true); }}><Settings size={20} strokeWidth={1.5}/></button>
         <button className={round} aria-label={s.sound ? 'Mute sound' : 'Turn sound on'} onClick={() => setS(p => ({ ...p, sound: !p.sound }))}>
-          {s.sound ? <Volume2 size={20}/> : <VolumeX size={20}/>}
+          {s.sound ? <Volume2 size={20} strokeWidth={1.5}/> : <VolumeX size={20} strokeWidth={1.5}/>}
         </button></div>
       </header>
 
       <section className={`card relative p-4 transition-all duration-700 ${pct > 100 ? 'pb-12' : ''} ${party ? 'party' : ''}`} aria-label="Hydration widget">
-        {party > 0 && Array.from({ length:24 }, (_,i) => <motion.span key={`${party}-${i}`} className="absolute left-1/2 top-1/2 w-2 h-2 rounded-sm pointer-events-none" style={{ background:['#38bdf8','#f59e0b','#fb923c','#fff'][i%4] }}
-          initial={{ x:0, y:0, opacity:1 }} animate={{ x:Math.cos(i*.262)*(90+i%3*35), y:Math.sin(i*.262)*(60+i%4*20), rotate:270, opacity:0 }} transition={{ duration:1.4, ease:'easeOut' }}/>)}
         <div className="grid grid-cols-[38%_1fr] gap-4 items-center">
           <Gauge pct={pct} splash={splash} colors={colors} />
           <div className="min-w-0">
-            <div className="text-xs font-bold tracking-[.14em] text-[#4fc3f7]" style={{ textShadow:'0 0 10px #4fc3f788' }}>HYDRATION</div>
-            <div className="font-extrabold leading-tight text-[clamp(18px,5.6vw,27px)]" aria-live="polite">{drunk} of {glasses} glasses</div>
-            <div className="text-sm text-[#7a91a3]">{total >= goal ? 'Goal reached today' : `${litres(goal-total)} to go today`}</div>
-            <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
-              <span className={`rounded-full px-2 py-0.5 font-bold ${onTrack ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'}`}>{onTrack ? 'On track' : 'Behind pace'}</span>
-              <span className="text-[#7a91a3]">{last ? `Last drink: ${clock(last.t)}` : 'No drinks yet'}</span>
-            </div>
+            {(() => { const st = total >= goal || total > goal*passed + 250 ? 'Optimal' : !onTrack ? 'Behind pace' : Date.now()-lastT > 72e5 ? 'Time to sip' : 'On track';
+              return <span className="inline-block rounded-full border border-white/10 px-2 py-0.5 text-[11px] mb-1" style={{ boxShadow:'0 0 10px #bae6fd33' }}><span style={{ color:st === 'Behind pace' ? '#fbbf24' : '#bae6fd' }}>● </span>{st}</span>; })()}
+            <div className="font-bold leading-tight text-[clamp(18px,5.6vw,27px)]" aria-live="polite">{drunk} of {glasses} glasses</div>
+            <div className="text-sm text-[#7A828E]">{total >= goal ? 'Goal reached today' : `${litres(goal-total)} remaining`}</div>
             <div className="grid grid-cols-8 gap-1 mt-3">
-              {Array.from({ length: glasses }, (_,i) => <Drop key={i} full={i < drunk} last={i === drunk-1} colors={colors} />)}
+              {Array.from({ length:8 }, (_,i) => <Drop key={i} full={i < Math.floor(pct*8/100)} colors={colors}/>)}
             </div>
+            <div className="text-xs text-[#7A828E] mt-2">{last ? `Last sip · ${clock(last.t)}` : 'No drinks yet'}</div>
           </div>
         </div>
       </section>
 
       {hour > 1000 && <p role="alert" className="card p-3 text-sm text-amber-300">Over 1 L in the last hour. Slow down: too much water at once can be harmful.</p>}
-      <div className="card p-3 flex items-center gap-3">
-        <motion.img src="icon-192.png" alt="" className="w-16 h-16 rounded-2xl" animate={pct >= 100 ? { y:[0,-8,0] } : { y:0 }} transition={{ repeat: pct >= 100 ? Infinity : 0, duration:1 }}/>
-        <b className="flex-1 text-sm">{pct >= 100 ? 'Happy cat 😻' : pct >= 50 ? 'Cat is content 🙂' : 'Cat is thirsty 😿'}</b>
-        <span className="text-4xl" title="Your plant grows with your streak">{streak >= 30 ? '🌳' : streak >= 7 ? '🪴' : streak >= 3 ? '🌿' : '🌱'}</span>
-      </div>
+      <p className="text-center py-1 text-lg tracking-wide text-slate-200">Вода — это жизнь</p>
       <div className="grid grid-cols-3 gap-1 rounded-3xl bg-black/25 p-1" role="group" aria-label="Drink type">
         {Object.keys(DRINKS).map(d => <button key={d} aria-pressed={s.drink===d} className={chip(s.drink===d)} onClick={() => setS(p => ({ ...p, drink:d, liquid:d }))}>{d} {Math.round(DRINKS[d]*100)}%</button>)}
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {s.sizes.map((v,i) => <motion.button whileTap={{ scale:.93 }} key={i} onClick={() => add(v)} data-i={i} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><Icon size={20} color="#4fc3f7"/>+{v}ml<small className="font-normal text-[#7a91a3]">≈ {Math.round(v*DRINKS[s.drink])}ml</small></motion.button>)}
-        <button className="card py-3 flex flex-col items-center gap-1 text-sm font-bold" onClick={() => setCustom(custom === null ? '' : null)}><Plus size={20} color="#4fc3f7"/>Custom</button>
+        {s.sizes.map((v,i) => <motion.button whileTap={{ scale:.93 }} key={i} onClick={() => add(v)} data-i={i} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><Icon size={20} color="#E5E7EB"/>+{v}ml<small className="font-normal text-[#7A828E]">≈ {Math.round(v*DRINKS[s.drink])}ml</small></motion.button>)}
+        <button className="card py-3 flex flex-col items-center gap-1 text-sm font-bold" onClick={() => setCustom(custom === null ? '' : null)}><Plus size={20} color="#E5E7EB"/>Custom</button>
       </div>
       {custom !== null && <div className="flex gap-2">
         <input className={field} type="number" inputMode="numeric" placeholder="Amount in ml, e.g. 750" value={custom} onChange={e => setCustom(e.target.value)} />
-        <button className="rounded-xl bg-[#4fc3f7] text-[#0e1724] font-bold px-5" onClick={() => { const v = Math.round(+custom); if (v > 0 && v <= 3000) { add(v); setCustom(null); } }}>Add</button>
+        <button className="rounded-xl bg-[#E5E7EB] text-[#000000] font-bold px-5" onClick={() => { const v = Math.round(+custom); if (v > 0 && v <= 3000) { add(v); setCustom(null); } }}>Add</button>
       </div>}
 
       <div className="grid grid-cols-2 gap-2">
         <section className="card p-4">
-          <Flame color="#ffb561"/>
-          <div className="text-xl font-extrabold mt-2">{streak}-day streak</div>
-          <div className="text-xs text-[#7a91a3]">{frozen ? 'Frozen ❄' : info(0).met ? 'Today counts' : 'Reach today’s goal to extend it'}</div>
+          {frozen ? <Snowflake color="#bae6fd" strokeWidth={1.5}/> : <Flame color="#e5e7eb" strokeWidth={1.5} style={streak ? { filter:'drop-shadow(0 0 7px #e2e8f0)' } : null}/>}
+          <div className="text-xl font-bold mt-2">{streak}-day streak</div>
+          <div className="text-xs text-[#7A828E]">{frozen ? 'Frozen ❄' : info(0).met ? 'Today counts' : 'Reach today’s goal to extend it'}</div>
         </section>
         <section className="card p-4">
-          <h2 className="text-sm text-[#7a91a3]">Weekly avg</h2>
-          <div className="text-xl font-extrabold mt-2">{(avg/1000).toFixed(1)} L / day</div>
-          {s.rem.on && <div className="text-xs text-[#7a91a3]">Next reminder: {next}</div>}
+          <h2 className="text-sm text-[#7A828E]">Weekly avg</h2>
+          <div className="text-xl font-bold mt-2">{(avg/1000).toFixed(1)} L / day</div>
+          <div className="text-xs text-[#7A828E]">{s.rem.on ? `Next reminder · ${next}` : (() => { const p = [0,0,0]; s.log.forEach(e => { const x = new Date(e.t).getHours(); p[x < 12 ? 0 : x < 18 ? 1 : 2] += e.ml; }); return s.log.length ? `Peak time: ${['Morning','Afternoon','Evening'][p.indexOf(Math.max(...p))]}` : ''; })()}</div>
         </section>
       </div>
 
       <section className="card p-4">
-        <h2 className="font-extrabold mb-8">Last 7 days</h2>
+        <h2 className="label">Last 7 days</h2>
+        <div className="h-7 text-sm text-center">{tip !== null && (() => { const x = info(tip); return `${daysAgo(tip).toLocaleDateString('en-US', { weekday:'short' })} · ${litres(x.ml)} · ${Math.round(x.ml/x.goal*100)}%`; })()}</div>
         <div className="relative h-24 flex gap-2">
-          {week.map(d => <button key={d.n} className="relative flex-1 h-full flex items-end rounded-lg bg-black/25" aria-label={`${daysAgo(d.n).toDateString()}: ${litres(d.ml)}`} onClick={() => setTip(tip === d.n ? null : d.n)}>
-            <div className={`w-full rounded-lg ${d.n === 0 ? 'ring-2 ring-white' : ''}`} style={{ height:`${d.ml/top*100}%`, background: d.n === 0 ? '#7dd3fc' : d.met ? '#2ba6d9' : '#2b5873', boxShadow: d.met ? '0 0 10px #38bdf8' : 'none' }}/>
-            {tip === d.n && <span className="absolute -top-7 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-lg bg-white text-[#0e1724] text-xs font-bold px-2 py-1">{Math.round(d.ml)} ml</span>}
+          {week.map(x => <button key={x.n} className="flex-1 h-full flex items-end rounded-xl bg-white/5" aria-label={`${daysAgo(x.n).toDateString()}: ${litres(x.ml)}`} onClick={() => setTip(x.n)}>
+            <div className="w-full rounded-xl" style={{ height:`${x.ml/top*100}%`, background:x.n ? 'linear-gradient(#cbd5e166,#64748b22)' : 'linear-gradient(#f8fafccc,#94a3b855)', borderTop:x.ml ? '2px solid #fff' : 0, boxShadow:x.n ? 'none' : '0 0 14px #e2e8f066' }}/>
           </button>)}
-          <div className="absolute inset-x-0 border-t border-dashed border-white/50 pointer-events-none" style={{ bottom:`${goal/top*100}%` }}/>
+          <div className="absolute inset-x-0 border-t border-dashed border-white/40 pointer-events-none" style={{ bottom:`${goal/top*100}%` }}/>
         </div>
-        <div className="flex gap-2 mt-1">{week.map(d => <div key={d.n} className={`flex-1 text-center text-xs ${d.n === 0 ? 'text-white font-bold' : 'text-[#7a91a3]'}`}>{daysAgo(d.n).toLocaleDateString('en-US', { weekday:'short' })}<div className="h-4 text-[#4fc3f7]">{d.met ? '✓' : isFrozen(d.n) ? '❄' : ''}</div></div>)}</div>
+        <div className="flex gap-2 mt-1">{week.map(x => <div key={x.n} className={`flex-1 text-center text-xs ${x.n ? 'text-[#7A828E]' : 'font-bold'}`}>{daysAgo(x.n).toLocaleDateString('en-US', { weekday:'short' })}</div>)}</div>
+        {(() => { const b = week.reduce((a,x) => x.ml > a.ml ? x : a); return <div className="flex justify-between mt-3 text-xs text-[#94A3B8]"><span>Best day: {daysAgo(b.n).toLocaleDateString('en-US', { weekday:'short' })} ({litres(b.ml)})</span><span>Avg sip: {s.log.length ? Math.round(s.log.reduce((a,e) => a+e.ml, 0)/s.log.length) : 0} ml</span></div>; })()}
       </section>
 
       <section className="card p-4">
         <div className="flex justify-between items-baseline">
-          <h2 className="font-extrabold">Today’s log</h2>
-          <span className="text-sm text-[#7a91a3]">{litres(total)}</span>
+          <h2 className="font-bold">Today’s log</h2>
+          <span className="text-sm text-[#7A828E]">{litres(total)}</span>
         </div>
-        {!todays.length && <p className="text-sm text-[#7a91a3] py-3">No water logged yet. Tap + to add your first glass.</p>}
+        {!todays.length && <p className="text-sm text-[#7A828E] py-3">No water logged yet. Tap + to add your first glass.</p>}
         <ul>
           <AnimatePresence initial={false}>
             {[...todays].reverse().map(e => (
               <motion.li key={e.id} layout initial={{ opacity:0, x:-20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:20 }}
                 className="flex items-center gap-3 py-2 border-t border-white/5">
-                <GlassWater size={18} color="#4fc3f7"/>
-                <b className="flex-1 cursor-pointer" onClick={() => setEdit({ id:e.id, ml:e.ml, type:e.type || 'Water', time:local(e.t) })}>✎ {e.type || 'Water'} {e.ml} ml {eff(e) !== e.ml && <small className="text-[#7a91a3]">counts {eff(e)}</small>}</b>
-                <time className="text-sm text-[#7a91a3]">{new Date(e.t).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</time>
-                <button className="p-2 text-[#7a91a3]" onClick={() => remove(e.id)} aria-label="Delete entry"><X size={16}/></button>
+                <GlassWater size={18} color="#E5E7EB"/>
+                <b className="flex-1 cursor-pointer" onClick={() => setEdit({ id:e.id, ml:e.ml, type:e.type || 'Water', time:local(e.t) })}>✎ {e.type || 'Water'} {e.ml} ml {eff(e) !== e.ml && <small className="text-[#7A828E]">counts {eff(e)}</small>}</b>
+                <time className="text-sm text-[#7A828E]">{new Date(e.t).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</time>
+                <button className="p-2 text-[#7A828E]" onClick={() => remove(e.id)} aria-label="Delete entry"><X size={16}/></button>
               </motion.li>
             ))}
           </AnimatePresence>
@@ -398,28 +411,28 @@ function App() {
             setEdit(null); }}>Save</button></div>
         </div>
       </div>}
-      {toast && <div role="status" className="fixed left-4 right-4 max-w-md mx-auto flex items-center justify-between rounded-2xl bg-white text-[#0e1724] px-4 py-2 font-bold shadow-xl" style={{ bottom:'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-        {toast.text}<button className="p-2 text-sky-700" onClick={() => { remove(toast.id); setToast(null); }}>Undo</button>
-      </div>}
-      {open && <div className="fixed inset-0 z-10 bg-black/70 flex items-end sm:items-center justify-center p-3" onClick={() => setOpen(false)}>
-        <div role="dialog" aria-label="Settings" className="card w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-5" onClick={e => e.stopPropagation()}>
-          <div className="flex justify-between items-center"><h2 className="text-xl font-extrabold">Settings</h2><button className={round} onClick={() => setOpen(false)} aria-label="Close"><X/></button></div>
+      <AnimatePresence>{toast && <motion.div role="status" initial={{ y:80, opacity:0 }} animate={{ y:0, opacity:1 }} exit={{ y:80, opacity:0 }} className="card fixed left-6 right-6 max-w-sm mx-auto flex items-center justify-between px-5" style={{ bottom:'calc(12px + env(safe-area-inset-bottom, 0px))', borderRadius:999 }}>
+        {toast.text}<button className="p-3 font-bold text-sky-200" onClick={() => { remove(toast.id); setToast(null); }}>Undo</button>
+      </motion.div>}</AnimatePresence>
+      {open && <div className="fixed inset-0 z-10 bg-black/60 backdrop-blur-md flex items-end justify-center" onClick={() => setOpen(false)}>
+        <div role="dialog" aria-label="Settings" className="card sheet w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-5" onClick={e => e.stopPropagation()}>
+          <div className="flex justify-between items-center"><h2 className="text-xl font-bold">Settings</h2><button className={round} onClick={() => setOpen(false)} aria-label="Close"><X/></button></div>
           <div className="space-y-2">
             <div className="flex items-center gap-2"><h3 className="font-bold flex-1">Daily goal: {litres(s.goal)}</h3>
               <button className={`${round} bg-white/5`} onClick={() => setGoal(-250)} aria-label="Lower goal by 250 ml"><Minus size={18}/></button>
               <button className={`${round} bg-white/5`} onClick={() => setGoal(250)} aria-label="Raise goal by 250 ml"><Plus size={18}/></button></div>
             <More s={s} setS={setS} field={field} chip={chip} today={today}/>
             <h3 className="font-bold">Goal calculator</h3>
-            <label className="block text-sm text-[#7a91a3]">Weight, kg<input className={field} type="number" value={s.weight} onChange={e => setS(p => ({ ...p, weight:e.target.value }))}/></label>
+            <label className="block text-sm text-[#7A828E]">Weight, kg<input className={field} type="number" value={s.weight} onChange={e => setS(p => ({ ...p, weight:e.target.value }))}/></label>
             <div className="flex bg-black/25 rounded-full p-1">{['Low','Medium','High'].map(a => <button key={a} className={chip(s.act===a)} onClick={() => setS(p => ({ ...p, act:a }))}>{a}</button>)}</div>
-            <button className="w-full rounded-full bg-[#4fc3f7] text-[#0e1724] font-bold py-2 disabled:opacity-30" disabled={!(s.weight >= 30 && s.weight <= 250)} onClick={() => setS(p => ({ ...p, goal:suggested }))}>Apply {litres(suggested)}</button>
-            <p className="text-xs text-[#7a91a3]">A rough estimate, not medical advice.</p>
+            <button className="w-full rounded-full bg-[#E5E7EB] text-[#000000] font-bold py-2 disabled:opacity-30" disabled={!(s.weight >= 30 && s.weight <= 250)} onClick={() => setS(p => ({ ...p, goal:suggested }))}>Apply {litres(suggested)}</button>
+            <p className="text-xs text-[#7A828E]">A rough estimate, not medical advice.</p>
           </div>
           <div className="space-y-2">
             <label className="flex justify-between font-bold">Reminders<input type="checkbox" className="w-6 h-6" checked={s.rem.on} onChange={toggleRem}/></label>
             <select className={field} value={s.rem.every} onChange={e => setRem({ every:+e.target.value })}>{[1,2,3].map(n => <option key={n} value={n}>Every {n} h</option>)}</select>
             <div className="flex gap-2">{['from','to'].map(k => <input key={k} aria-label={k} type="time" className={field} value={s.rem[k]} onChange={e => setRem({ [k]:e.target.value })}/>)}</div>
-            <p className="text-xs text-[#7a91a3]">Reminders work only while the app is running.</p>
+            <p className="text-xs text-[#7A828E]">Reminders work only while the app is running.</p>
           </div>
           <label className="flex justify-between font-bold">Streak freeze (vacation)<input type="checkbox" className="w-6 h-6" checked={frozen} onChange={toggleFreeze}/></label>
           <button className="w-full py-2 rounded-full border border-red-400/50 text-red-300" onClick={() => { if (sure) setS(p => ({ ...p, log:[] })); setSure(!sure); }}>{sure ? 'Tap again to delete all history' : 'Clear all history'}</button>
