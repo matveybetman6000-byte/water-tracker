@@ -17,12 +17,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:#0e1724;color:#fff;font-family:'Nunito Sans',system-ui,sans-serif}
 .card{border-radius:24px;border:1px solid #27425a;background:linear-gradient(165deg,#132f47,#0f1b2b 75%);box-shadow:inset 0 1px 0 #ffffff0d,0 18px 40px #0006}
 button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
-.stream{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:22 5;animation:flow 1.4s linear infinite;transition:stroke .8s}
-@keyframes flow{to{stroke-dashoffset:-54}}
-.drip{animation:drip 1.8s ease-in infinite;transition:fill .8s}
-@keyframes drip{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(22px);opacity:0}}
+.drip,.ripple{animation:drip 2.4s cubic-bezier(.55,0,.9,.6) infinite;transition:fill .8s,stroke .8s}
+.ripple{animation-name:ripple;animation-timing-function:ease-out;fill:none;stroke-width:1.2;opacity:0}
+@keyframes drip{0%{transform:scale(.1);opacity:1}45%{transform:translateY(0) scale(1)}55%{transform:translateY(2px) scale(.85,1.3)}78%{transform:translateY(24px) scale(.75,1.15);opacity:1}79%,100%{transform:translateY(24px) scale(.75);opacity:0}}
+@keyframes ripple{0%,77%{transform:scale(.2);opacity:0}79%{opacity:.9}100%{transform:scale(1.8);opacity:0}}
 .party{border-color:#7dd3fc;box-shadow:0 0 32px #38bdf8aa}
-@media(prefers-reduced-motion:reduce){.stream,.drip{animation:none}}
+@media(prefers-reduced-motion:reduce){.drip,.ripple{animation:none}}
 </style>
 </head>
 <body>
@@ -107,8 +107,11 @@ function Gauge({ pct, splash, colors }) {
         </svg>
       </div>
       {pct > 100 && <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible pointer-events-none" aria-hidden="true">
-        {['M32 4C10 12 0 32 1 52C2 72 5 88 5 112','M68 4C90 12 100 32 99 52C98 70 95 84 95 104'].map(d => <path key={d} d={d} className="stream" style={{ stroke:colors[0] }}/>)}
-        {[[5,112,0],[95,104,.7],[28,98,1.1],[70,99,.4]].map(([x,y,w]) => <circle key={x} cx={x} cy={y} r="2.5" className="drip" style={{ fill:colors[0], animationDelay:w+'s' }}/>)}
+        <path d="M5 72 C16 94 32 100.5 50 100.5 S84 94 95 72 C88 90 70 97 50 97 S12 90 5 72Z" style={{ fill:colors[0], transition:'fill .8s' }}/>
+        {[[28,93,.9],[52,98,0],[73,93,1.7]].map(([x,y,w]) => <g key={x}>
+          <g transform={`translate(${x} ${y})`}><path className="drip" d="M0 0C.5 3 4 5.5 4 8.5A4 4 0 1 1 -4 8.5C-4 5.5-.5 3 0 0Z" style={{ fill:colors[0], animationDelay:w+'s' }}/></g>
+          <g transform={`translate(${x} ${y+33})`}><ellipse className="ripple" rx="6" ry="1.8" style={{ stroke:colors[0], animationDelay:w+'s' }}/></g>
+        </g>)}
       </svg>}
       <AnimatePresence>
         {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border-2 border-cyan-300 pointer-events-none"
@@ -123,12 +126,12 @@ function Gauge({ pct, splash, colors }) {
   );
 }
 
-const Drop = ({ full, last }) => (
+const Drop = ({ full, last, colors }) => (
   <motion.svg viewBox="0 0 24 34" className="w-full max-w-[24px]" initial={false}
     animate={{ scale: last ? [1,1.35,1] : 1 }}
-    style={last ? { filter:'drop-shadow(0 0 5px #a8f0ff)' } : null}>
+    style={last ? { filter:`drop-shadow(0 0 5px ${colors[0]})` } : null}>
     <path d="M12 2C12 2 2 16 2 23a10 9.5 0 0 0 20 0C22 16 12 2 12 2Z" strokeWidth="2"
-      fill={last ? '#b5f1ff' : full ? '#4fd0f7' : 'none'} stroke={last ? '#d9f8ff' : full ? '#4fd0f7' : '#3d85a8'} />
+      style={{ fill: full ? colors[0] : 'transparent', stroke: last ? '#fff' : full ? colors[0] : colors[1], transition:'fill .8s, stroke .8s' }} />
   </motion.svg>
 );
 
@@ -144,6 +147,8 @@ function App() {
   const [sure, setSure] = useState(false);
   const [party, setParty] = useState(0);
   const [tip, setTip] = useState(null);
+  const [toast, setToast] = useState(null);
+  useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 5000); return () => clearTimeout(id); } }, [toast]);
   useEffect(() => { if (party) { const id = setTimeout(() => setParty(0), 2500); return () => clearTimeout(id); } }, [party]);
   const today = dayKey(new Date());
   const days = {};
@@ -161,8 +166,10 @@ function App() {
 
   const add = (ml, drink = s.drink) => {
     const cutoff = daysAgo(365).getTime();
+    const id = `${Date.now()}-${Math.random()}`;
+    setToast({ id, text: `${drink} +${ml}ml` });
     if (total < s.goal && total + Math.round(ml*DRINKS[drink]) >= s.goal) setParty(Date.now());
-    setS(p => ({ ...p, liquid: drink, log: [...p.log.filter(e => e.t > cutoff), { id: `${Date.now()}-${Math.random()}`, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal }] }));
+    setS(p => ({ ...p, liquid: drink, log: [...p.log.filter(e => e.t > cutoff), { id, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal }] }));
     setSplash(n => n+1);
     if (s.sound) { plink(); navigator.vibrate?.(15); }
   };
@@ -219,7 +226,7 @@ function App() {
         </button></div>
       </header>
 
-      <section className={`card relative p-4 transition-all duration-700 ${pct > 100 ? 'pb-10' : ''} ${party ? 'party' : ''}`} aria-label="Hydration widget">
+      <section className={`card relative p-4 transition-all duration-700 ${pct > 100 ? 'pb-12' : ''} ${party ? 'party' : ''}`} aria-label="Hydration widget">
         {party > 0 && Array.from({ length:24 }, (_,i) => <motion.span key={`${party}-${i}`} className="absolute left-1/2 top-1/2 w-2 h-2 rounded-sm pointer-events-none" style={{ background:['#38bdf8','#f59e0b','#fb923c','#fff'][i%4] }}
           initial={{ x:0, y:0, opacity:1 }} animate={{ x:Math.cos(i*.262)*(90+i%3*35), y:Math.sin(i*.262)*(60+i%4*20), rotate:270, opacity:0 }} transition={{ duration:1.4, ease:'easeOut' }}/>)}
         <div className="grid grid-cols-[38%_1fr] gap-4 items-center">
@@ -233,7 +240,7 @@ function App() {
               <span className="text-[#7a91a3]">{last ? `Last drink: ${clock(last.t)}` : 'No drinks yet'}</span>
             </div>
             <div className="grid grid-cols-8 gap-1 mt-3">
-              {Array.from({ length: glasses }, (_,i) => <Drop key={i} full={i < drunk} last={i === drunk-1} />)}
+              {Array.from({ length: glasses }, (_,i) => <Drop key={i} full={i < drunk} last={i === drunk-1} colors={colors} />)}
             </div>
           </div>
         </div>
@@ -297,6 +304,9 @@ function App() {
         </ul>
       </section>
 
+      {toast && <div role="status" className="fixed left-4 right-4 max-w-md mx-auto flex items-center justify-between rounded-2xl bg-white text-[#0e1724] px-4 py-2 font-bold shadow-xl" style={{ bottom:'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+        {toast.text}<button className="p-2 text-sky-700" onClick={() => { remove(toast.id); setToast(null); }}>Undo</button>
+      </div>}
       {open && <div className="fixed inset-0 z-10 bg-black/70 flex items-end sm:items-center justify-center p-3" onClick={() => setOpen(false)}>
         <div role="dialog" aria-label="Settings" className="card w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-5" onClick={e => e.stopPropagation()}>
           <div className="flex justify-between items-center"><h2 className="text-xl font-extrabold">Settings</h2><button className={round} onClick={() => setOpen(false)} aria-label="Close"><X/></button></div>
