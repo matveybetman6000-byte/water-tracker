@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0e1724">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="A water tracker with an Android-style home screen widget and companion app. Log glasses, set a daily goal, keep a streak and review history. Dark navy with an animated cyan water gauge. A hydration or drink-water reminder style dashboard.">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -27,12 +28,22 @@ button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/framer-motion@11.2.10/dist/framer-motion.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <script type="text/babel" data-presets="react">
-const { useState, useEffect } = React;
+const { useState, useEffect, useRef } = React;
 const { motion, AnimatePresence, MotionConfig } = window.Motion;
-const { Plus, Undo2, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
+const { Plus, X, Settings, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
 
 const KEY = 'water-tracker-v1';
 const SIZES = [250, 330, 500];
+const DRINKS = { Water:1, Tea:.9, Juice:.85, Coffee:.8 };
+const eff = e => e.eff ?? e.ml;
+const stamp = d => new Date(d).setHours(0,0,0,0);
+const DEF = { drink:'Water', freezes:[], rem:{ on:false, every:2, from:'09:00', to:'22:00', last:0 }, weight:70, act:'Low' };
+async function notify(body) {
+  try {
+    const r = await navigator.serviceWorker.ready;
+    await r.showNotification('Water Tracker', { body, icon:'icon-192.png', tag:'water', renotify:true, actions:[{ action:'add', title:'+250ml' }] });
+  } catch (e) {}
+}
 const dayKey = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate()-n); return d; };
 const litres = ml => +(ml/1000).toFixed(2) + ' L';
@@ -48,8 +59,8 @@ function demo() {
   return { log, goal: 2000, size: 250, sound: true };
 }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.log)) return s; } catch (e) {}
-  return demo();
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.log)) return { ...DEF, ...s, size:250 }; } catch (e) {}
+  return { ...DEF, ...demo() };
 }
 
 let audio;
@@ -115,38 +126,69 @@ function App() {
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }, [s]);
   useEffect(() => { const id = setInterval(() => tick(n => n+1), 30000); return () => clearInterval(id); }, []);
 
+  const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState(null);
+  const [sure, setSure] = useState(false);
   const today = dayKey(new Date());
   const days = {};
-  s.log.forEach(e => { const k = dayKey(new Date(e.t)); days[k] = days[k] || { ml:0 }; days[k].ml += e.ml; days[k].goal = e.goal; });
+  s.log.forEach(e => { const k = dayKey(new Date(e.t)); days[k] = days[k] || { ml:0 }; days[k].ml += eff(e); days[k].goal = e.goal; });
   const todays = s.log.filter(e => dayKey(new Date(e.t)) === today);
-  const total = todays.reduce((a,e) => a+e.ml, 0);
-  const glasses = Math.ceil(s.goal / s.size);
-  const drunk = Math.floor(total / s.size);
+  const total = Math.round(todays.reduce((a,e) => a+eff(e), 0));
+  const glasses = Math.round(s.goal / 250);
+  const drunk = Math.floor(total / 250);
   const pct = Math.floor(total / s.goal * 100);
-  const met = n => { const d = days[dayKey(daysAgo(n))]; return d && d.ml >= (n ? d.goal : s.goal); };
-  let streak = 0;
-  for (let n = 1; met(n); n++) streak++;
-  if (met(0)) streak++;
+  const info = n => { const d = days[dayKey(daysAgo(n))]; const goal = n && d ? d.goal : s.goal; return { ml: d ? d.ml : 0, goal, met: !!d && d.ml >= goal }; };
+  const isFrozen = n => { const t = stamp(daysAgo(n)); return s.freezes.some(([a,b]) => t >= a && (b === null || t <= b)); };
+  const frozen = s.freezes.some(f => f[1] === null);
+  let streak = info(0).met ? 1 : 0;
+  for (let n = 1; n <= 365; n++) { if (info(n).met) streak++; else if (!isFrozen(n)) break; }
 
-  const add = ml => {
-    const cutoff = daysAgo(90).getTime();
-    setS(p => ({ ...p, log: [...p.log.filter(e => e.t > cutoff), { id: `${Date.now()}-${Math.random()}`, ml, t: Date.now(), goal: p.goal }] }));
+  const add = (ml, drink = s.drink) => {
+    const cutoff = daysAgo(365).getTime();
+    setS(p => ({ ...p, log: [...p.log.filter(e => e.t > cutoff), { id: `${Date.now()}-${Math.random()}`, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal }] }));
     setSplash(n => n+1);
-    if (s.sound) plink();
-    navigator.vibrate?.(15);
+    if (s.sound) { plink(); navigator.vibrate?.(15); }
   };
   const remove = id => setS(p => ({ ...p, log: p.log.filter(e => e.id !== id) }));
   const undo = () => todays.length && remove(todays[todays.length-1].id);
   const setGoal = d => setS(p => ({ ...p, goal: Math.min(5000, Math.max(500, p.goal+d)) }));
+  const setRem = v => setS(p => ({ ...p, rem: { ...p.rem, ...v } }));
+  const addRef = useRef(add); addRef.current = add;
+  useEffect(() => {
+    const msg = e => e.data === 'add250' && addRef.current(250, 'Water');
+    navigator.serviceWorker?.addEventListener('message', msg);
+    navigator.serviceWorker?.startMessages();
+    if (location.search === '?add=250') { history.replaceState(null, '', location.pathname); addRef.current(250, 'Water'); }
+    return () => navigator.serviceWorker?.removeEventListener('message', msg);
+  }, []);
+  useEffect(() => {
+    const check = () => {
+      const r = s.rem, now = new Date(), hm = now.toTimeString().slice(0,5);
+      const inside = r.from <= r.to ? hm >= r.from && hm <= r.to : hm >= r.from || hm <= r.to;
+      if (r.on && inside && total < s.goal && Date.now()-r.last >= r.every*36e5) { notify(`Time to drink. ${litres(s.goal-total)} to go.`); setRem({ last: Date.now() }); }
+    };
+    const id = setInterval(check, 30000);
+    return () => clearInterval(id);
+  }, [s.rem, s.goal, total]);
+  const toggleRem = async () => {
+    if (s.rem.on) return setRem({ on:false });
+    if (!('Notification' in window) || await Notification.requestPermission() !== 'granted') return alert('Notifications are blocked or not supported. Allow them in the browser settings.');
+    setRem({ on:true, last: Date.now() }); notify('Reminders are on.');
+  };
+  const toggleFreeze = () => setS(p => ({ ...p, freezes: frozen ? p.freezes.map(([a,b]) => [a, b ?? stamp(Date.now())]) : [...p.freezes, [stamp(Date.now()), null]] }));
+  const suggested = Math.min(5000, Math.max(1000, Math.round((s.weight*33 + { Low:0, Medium:350, High:700 }[s.act])/250)*250));
+  const chip = on => `flex-1 py-2 rounded-full text-xs font-bold ${on ? 'bg-[#1f4e6b] text-white' : 'text-[#7a91a3]'}`;
+  const field = 'w-full rounded-xl bg-black/30 p-2 text-white';
   const round = 'grid place-items-center h-12 w-12 rounded-full active:scale-90 transition disabled:opacity-30';
 
   return (
     <main className="max-w-md mx-auto p-4 space-y-4">
       <header className="flex items-center justify-between pt-2">
         <h1 className="text-2xl font-extrabold">Water tracker</h1>
+        <div className="flex"><button className={round} aria-label="Settings" onClick={() => { setSure(false); setOpen(true); }}><Settings size={20}/></button>
         <button className={round} aria-label={s.sound ? 'Mute sound' : 'Turn sound on'} onClick={() => setS(p => ({ ...p, sound: !p.sound }))}>
           {s.sound ? <Volume2 size={20}/> : <VolumeX size={20}/>}
-        </button>
+        </button></div>
       </header>
 
       <section className="card p-4" aria-label="Hydration widget">
@@ -161,26 +203,29 @@ function App() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 mt-4">
-          <div className="flex flex-1 rounded-full bg-black/25 p-1" role="group" aria-label="Glass size">
-            {SIZES.map(v => <button key={v} aria-pressed={s.size===v} onClick={() => setS(p => ({ ...p, size:v }))}
-              className={`flex-1 h-10 rounded-full text-xs font-bold ${s.size===v ? 'bg-[#1f4e6b] text-white' : 'text-[#7a91a3]'}`}>{v}ml</button>)}
-          </div>
+        <div className="flex justify-end gap-2 mt-4">
           <button className={`${round} bg-white/5`} onClick={undo} disabled={!todays.length} aria-label="Undo last drink"><Minus/></button>
-          <button className={`${round} bg-[#4fc3f7] text-[#0e1724]`} onClick={() => add(s.size)} aria-label={`Add ${s.size} ml`}><Plus strokeWidth={3}/></button>
+          <button className={`${round} bg-[#4fc3f7] text-[#0e1724]`} onClick={() => add(250)} aria-label="Add 250 ml"><Plus strokeWidth={3}/></button>
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-2">
-        {SIZES.map(v => <motion.button whileTap={{ scale:.93 }} key={v} onClick={() => add(v)}
-          className="card py-3 flex flex-col items-center gap-1 font-bold"><GlassWater size={20} color="#4fc3f7"/>+{v}ml</motion.button>)}
+      <div className="flex rounded-full bg-black/25 p-1" role="group" aria-label="Drink type">
+        {Object.keys(DRINKS).map(d => <button key={d} aria-pressed={s.drink===d} className={chip(s.drink===d)} onClick={() => setS(p => ({ ...p, drink:d }))}>{d} {Math.round(DRINKS[d]*100)}%</button>)}
       </div>
+      <div className="grid grid-cols-4 gap-2">
+        {SIZES.map(v => <motion.button whileTap={{ scale:.93 }} key={v} onClick={() => add(v)} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><GlassWater size={20} color="#4fc3f7"/>+{v}ml</motion.button>)}
+        <button className="card py-3 flex flex-col items-center gap-1 text-sm font-bold" onClick={() => setCustom(custom === null ? '' : null)}><Plus size={20} color="#4fc3f7"/>Custom</button>
+      </div>
+      {custom !== null && <div className="flex gap-2">
+        <input className={field} type="number" inputMode="numeric" placeholder="Amount in ml, e.g. 750" value={custom} onChange={e => setCustom(e.target.value)} />
+        <button className="rounded-xl bg-[#4fc3f7] text-[#0e1724] font-bold px-5" onClick={() => { const v = Math.round(+custom); if (v > 0 && v <= 3000) { add(v); setCustom(null); } }}>Add</button>
+      </div>}
 
       <div className="grid grid-cols-2 gap-2">
         <section className="card p-4">
           <Flame color="#ffb561"/>
           <div className="text-xl font-extrabold mt-2">{streak}-day streak</div>
-          <div className="text-xs text-[#7a91a3]">{met(0) ? 'Today counts' : 'Reach today’s goal to extend it'}</div>
+          <div className="text-xs text-[#7a91a3]">{frozen ? 'Frozen ❄' : info(0).met ? 'Today counts' : 'Reach today’s goal to extend it'}</div>
         </section>
         <section className="card p-4">
           <h2 className="text-sm text-[#7a91a3]">Daily goal</h2>
@@ -191,6 +236,20 @@ function App() {
           </div>
         </section>
       </div>
+
+      <section className="card p-4">
+        <h2 className="font-extrabold mb-3">Last 7 days</h2>
+        <div className="flex gap-2">
+          {[6,5,4,3,2,1,0].map(n => { const d = info(n); return (
+            <div key={n} className="flex-1 text-center" title={litres(d.ml)}>
+              <div className="h-24 flex items-end rounded-lg bg-black/25 overflow-hidden">
+                <div className="w-full rounded-lg" style={{ height:`${Math.min(100, d.ml/d.goal*100)}%`, background: d.met ? '#4fd0f7' : '#2b5873', boxShadow: d.met ? '0 0 12px #4fd0f7' : 'none' }} />
+              </div>
+              <div className="text-xs mt-1 text-[#7a91a3]">{daysAgo(n).toLocaleDateString('en-US', { weekday:'short' })}</div>
+              <div className="text-xs h-4 text-[#4fc3f7]">{d.met ? '✓' : isFrozen(n) ? '❄' : ''}</div>
+            </div>); })}
+        </div>
+      </section>
 
       <section className="card p-4">
         <div className="flex justify-between items-baseline">
@@ -204,16 +263,35 @@ function App() {
               <motion.li key={e.id} layout initial={{ opacity:0, x:-20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:20 }}
                 className="flex items-center gap-3 py-2 border-t border-white/5">
                 <GlassWater size={18} color="#4fc3f7"/>
-                <b className="flex-1">{e.ml} ml</b>
+                <b className="flex-1">{e.type || 'Water'} {e.ml} ml {eff(e) !== e.ml && <small className="text-[#7a91a3]">counts {eff(e)}</small>}</b>
                 <time className="text-sm text-[#7a91a3]">{new Date(e.t).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</time>
-                <button className="p-2 text-[#7a91a3]" onClick={() => remove(e.id)} aria-label="Delete entry"><Undo2 size={16}/></button>
+                <button className="p-2 text-[#7a91a3]" onClick={() => remove(e.id)} aria-label="Delete entry"><X size={16}/></button>
               </motion.li>
             ))}
           </AnimatePresence>
         </ul>
       </section>
 
-      <button className="w-full py-3 text-sm text-[#7a91a3] underline" onClick={() => setS(p => ({ ...p, log: [] }))}>Clear all history (including demo data)</button>
+      {open && <div className="fixed inset-0 z-10 bg-black/70 flex items-end sm:items-center justify-center p-3" onClick={() => setOpen(false)}>
+        <div role="dialog" aria-label="Settings" className="card w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-5" onClick={e => e.stopPropagation()}>
+          <div className="flex justify-between items-center"><h2 className="text-xl font-extrabold">Settings</h2><button className={round} onClick={() => setOpen(false)} aria-label="Close"><X/></button></div>
+          <div className="space-y-2">
+            <h3 className="font-bold">Daily goal calculator</h3>
+            <label className="block text-sm text-[#7a91a3]">Weight, kg<input className={field} type="number" value={s.weight} onChange={e => setS(p => ({ ...p, weight:e.target.value }))}/></label>
+            <div className="flex bg-black/25 rounded-full p-1">{['Low','Medium','High'].map(a => <button key={a} className={chip(s.act===a)} onClick={() => setS(p => ({ ...p, act:a }))}>{a}</button>)}</div>
+            <button className="w-full rounded-full bg-[#4fc3f7] text-[#0e1724] font-bold py-2 disabled:opacity-30" disabled={!(s.weight >= 30 && s.weight <= 250)} onClick={() => setS(p => ({ ...p, goal:suggested }))}>Apply {litres(suggested)}</button>
+            <p className="text-xs text-[#7a91a3]">A rough estimate, not medical advice.</p>
+          </div>
+          <div className="space-y-2">
+            <label className="flex justify-between font-bold">Reminders<input type="checkbox" className="w-6 h-6" checked={s.rem.on} onChange={toggleRem}/></label>
+            <select className={field} value={s.rem.every} onChange={e => setRem({ every:+e.target.value })}>{[1,2,3].map(n => <option key={n} value={n}>Every {n} h</option>)}</select>
+            <div className="flex gap-2">{['from','to'].map(k => <input key={k} aria-label={k} type="time" className={field} value={s.rem[k]} onChange={e => setRem({ [k]:e.target.value })}/>)}</div>
+            <p className="text-xs text-[#7a91a3]">Reminders work only while the app is running.</p>
+          </div>
+          <label className="flex justify-between font-bold">Streak freeze (vacation)<input type="checkbox" className="w-6 h-6" checked={frozen} onChange={toggleFreeze}/></label>
+          <button className="w-full py-2 rounded-full border border-red-400/50 text-red-300" onClick={() => { if (sure) setS(p => ({ ...p, log:[] })); setSure(!sure); }}>{sure ? 'Tap again to delete all history' : 'Clear all history'}</button>
+        </div>
+      </div>}
     </main>
   );
 }
