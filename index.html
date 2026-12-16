@@ -9,7 +9,7 @@
 <link rel="icon" href="drop-192.png">
 <link rel="apple-touch-icon" href="drop-touch.png">
 <meta name="claude:search" content="A water tracker with an Android-style home screen widget and companion app. Log glasses, set a daily goal, keep a streak and review history. Dark navy with an animated cyan water gauge. A hydration or drink-water reminder style dashboard.">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <style>
 :root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -44,6 +44,31 @@ button.card{background:#0D0E11;border-color:#ffffff26;border-radius:999px}
 .ready main>*:not(.fixed){animation:rise .6s cubic-bezier(.22,1,.36,1) backwards}.ready main>:nth-child(2){animation-delay:.08s}.ready main>:nth-child(3){animation-delay:.16s}.ready main>:nth-child(4){animation-delay:.24s}.ready main>:nth-child(n+5){animation-delay:.32s}
 @keyframes rise{from{opacity:0;translate:0 16px}}
 @media(prefers-reduced-motion:reduce){.wave,.sway,.bub,.flow,.ready main>*:not(.fixed){animation:none}}
+body{background:radial-gradient(90% 30% at 50% 0,rgba(200,220,255,.05),#000 70%) #000 no-repeat}
+.card{background:rgba(7,8,10,.92);border-color:#ffffff12;box-shadow:inset 0 1px 0 #ffffff1f,0 20px 50px #000}
+button.card{background:#050608;border-color:#ffffff24;min-height:72px}
+h1{font-size:34px!important;font-weight:800!important;letter-spacing:-.04em}
+[aria-label="Hydration widget"]{border-color:#ffffff2e}[aria-label="Hydration widget"] .leading-tight{font-weight:800;letter-spacing:-.03em;font-size:clamp(21px,6.4vw,30px)}
+body[data-skin=carbon] .card{border-radius:12px;background:repeating-linear-gradient(45deg,#0b0c0e 0 3px,#050506 3px 6px);border-color:#ffffff26}
+body[data-skin=carbon] button.card{border-radius:10px}
+body[data-skin=nothing]{background:radial-gradient(#ffffff1c 1px,transparent 1.5px) 0 0/14px 14px #000;font-family:ui-monospace,'Courier New',monospace}
+body[data-skin=nothing] .card{background:#000;border:1px dashed #ffffff4d;box-shadow:none;border-radius:20px}
+body[data-skin=nothing] h1{text-transform:uppercase;letter-spacing:.06em}body[data-skin=nothing] h1::after{content:' ●';color:#ff3b30;font-size:16px}
+body[data-skin=nothing] .chrome{background:#ff3b30;color:#fff;box-shadow:none}
+body[data-skin=neon]{background:radial-gradient(90% 40% at 50% 0,#7c3aed33,#000 70%) #000 no-repeat}
+body[data-skin=neon] .card{border-color:#c084fc66;box-shadow:0 0 18px #9333ea33,inset 0 0 24px #9333ea14}
+body[data-skin=neon] .chrome{background:linear-gradient(135deg,#e879f9,#7c3aed);color:#fff;box-shadow:0 0 18px #c084fc}
+body[data-skin=gold]{background:radial-gradient(90% 35% at 50% 0,#e8c46822,#000 70%) #000 no-repeat}
+body[data-skin=gold] .card{border-color:#e8c46855;box-shadow:inset 0 1px 0 #fde68a40}
+body[data-skin=gold] .chrome{background:linear-gradient(160deg,#fef3c7,#d4a63c 55%,#f5d77f);box-shadow:0 0 14px #e8c46866}
+body[data-skin=gold] h1,body[data-skin=gold] .label{color:#f5d77f}
+body[data-skin=abyss]{background:linear-gradient(#02101f,#000 60%) #000}
+body[data-skin=abyss] .card{background:#020b16e6;border-color:#38bdf840}
+.gush{stroke-dasharray:14 10;animation:gush .55s linear infinite;opacity:.85}@keyframes gush{to{stroke-dashoffset:-24}}
+.spray{animation:spray .9s ease-out infinite}@keyframes spray{0%{transform:translate(0,0);opacity:1}55%{transform:translate(calc(var(--dx)*.6),-14px)}100%{transform:translate(var(--dx),2px);opacity:0}}
+.fall{animation:fall 1.1s cubic-bezier(.5,0,1,.6) infinite}@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(52px);opacity:.3}}
+.ring{animation:ring 1.1s ease-out infinite}@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){.gush,.spray,.fall,.ring{animation:none}}
 </style>
 </head>
 <body>
@@ -140,9 +165,17 @@ function Gauge({ pct, splash, colors }) {
         <circle cx="50" cy="50" r="48.5" fill="url(#glass)" stroke="#e2e8f0" strokeOpacity=".5" strokeWidth=".8"/>
         <path d="M13 42C16 24 30 12 47 9C33 18 24 28 20 45C17 50 12 49 13 42Z" fill="#fff" opacity=".4"/>
         <path d="M28 90Q50 99 74 89" fill="none" stroke="#fff" strokeOpacity=".5" strokeLinecap="round"/>
-        {pct > 100 && <g>
-          {['M14 83C22 95 30 97 32 104V116','M36 97C42 101 46 101 47 108V112'].map(p => <path key={p} className="flow" d={p} style={{ stroke:colors[1], transition:ease }}/>)}
-          {[[32,117,0],[47,113,1.1]].map(([x,y,w]) => <g key={x} transform={`translate(${x} ${y})`}><path className="drip" d="M0 0C.5 3 3 4.5 3 6.5A3 3 0 1 1 -3 6.5C-3 4.5-.5 3 0 0Z" style={{ fill:colors[1], animationDelay:w+'s' }}/></g>)}
+        {pct >= 100 && <g className="pour">
+          {[['M11 72C19 86 21 98 21 148',8,0],['M50 97C51 112 49 128 50 148',6,.5],['M89 72C81 86 80 100 80 148',7,.25]].map(([path,size,w]) => <g key={path} fill="none" strokeLinecap="round">
+            <path d={path} strokeWidth={size+6} opacity=".18" style={{ stroke:colors[1] }}/>
+            <path d={path} strokeWidth={size} opacity=".9" style={{ stroke:colors[1], transition:ease }}/>
+            <path d={path} strokeWidth={size/3} className="gush" style={{ stroke:colors[0], animationDelay:w+'s' }}/>
+          </g>)}
+          <path d="M6 70C14 92 32 101 50 101S86 92 94 70C86 87 69 94 50 94S14 87 6 70Z" style={{ fill:colors[1] }}/>
+          <ellipse cx="50" cy="149" rx="48" ry="4.5" opacity=".75" style={{ fill:colors[1] }}/>
+          {[21,50,80].map((x,n) => <ellipse key={x} className="ring" cx={x} cy="148" rx="9" ry="2.5" fill="none" style={{ stroke:colors[0], animationDelay:n*.3+'s', transformOrigin:`${x}px 148px` }}/>)}
+          {[[10,132,-9,0],[30,140,8,.3],[41,138,-7,.6],[60,140,9,.15],[71,136,-8,.45],[91,132,10,.7]].map(([x,y,dx,w]) => <circle key={x} className="spray" cx={x} cy={y+8} r="2" style={{ fill:colors[0], '--dx':dx+'px', animationDelay:w+'s' }}/>)}
+          {[[7,86,0],[33,103,.5],[67,103,.9],[94,84,.3]].map(([x,y,w]) => <circle key={x} className="fall" cx={x} cy={y} r="2.8" style={{ fill:colors[1], animationDelay:w+'s' }}/>)}
         </g>}
       </svg>
       {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border border-slate-200 pointer-events-none" initial={{ scale:1, opacity:.8 }} animate={{ scale:1.18, opacity:0 }} transition={{ duration:.7 }}/>}
@@ -158,7 +191,7 @@ const Drop = ({ full, colors }) => (
 );
 
 const local = t => new Date(t - new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
-const RU = Object.entries({'Hydration':'Гидратация','Optimal':'Отлично','Time to sip':'Пора глотнуть','remaining':'осталось','Last sip':'Последний глоток','Best day':'Лучший день','Avg sip':'Средний глоток','Peak time':'Пик','Morning':'утро','Afternoon':'день','Evening':'вечер','Export JSON':'Экспорт JSON','Import JSON':'Импорт JSON','Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
+const RU = Object.entries({'Hydration':'Гидратация','Optimal':'Отлично','Time to sip':'Пора глотнуть','remaining':'осталось','Last sip':'Последний глоток','Best day':'Лучший день','Avg sip':'Средний глоток','Peak time':'Пик','Morning':'утро','Afternoon':'день','Evening':'вечер','Export JSON':'Экспорт JSON','Design':'Дизайн','Import JSON':'Импорт JSON','Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
 function translate(lang) {
   if (lang !== 'ru') return;
   const tr = x => RU.reduce((a,[r,v]) => a.replace(r,v), x);
@@ -208,6 +241,7 @@ function Stats({ s, info, goal }) {
   );
 }
 
+const SKINS = { obsidian:['Obsidian','#050506','#e5e7eb'], carbon:['Carbon','#101113','#8b929c'], nothing:['Dot','#000','#ff3b30'], neon:['Neon','#0a0414','#c084fc'], gold:['Gold','#0b0802','#e8c468'], abyss:['Abyss','#010a14','#38bdf8'] };
 function More({ s, setS, field, chip, today }) {
   const set = v => setS(p => ({ ...p, ...v }));
   const csv = () => save('water.csv', 'time,drink,ml,counted\n' + s.log.map(e => [local(e.t), e.type || 'Water', e.ml, eff(e)].join(',')).join('\n'), 'text/csv');
@@ -215,6 +249,8 @@ function More({ s, setS, field, chip, today }) {
   return (
     <div className="space-y-3">
       <div className="flex gap-2 items-center"><b className="flex-1">Language</b>{['en','ru'].map(l => <button key={l} className={chip(s.lang===l)} onClick={() => { if (l === s.lang) return; localStorage.setItem(KEY, JSON.stringify({ ...s, lang:l })); location.reload(); }}>{l.toUpperCase()}</button>)}</div>
+      <b className="block">Design</b>
+      <div className="grid grid-cols-3 gap-2">{Object.entries(SKINS).map(([k,[name,bg,edge]]) => <button key={k} aria-pressed={(s.skin || 'obsidian')===k} onClick={() => set({ skin:k })} className="h-16 rounded-2xl text-xs font-bold" style={{ background:bg, border:`${(s.skin || 'obsidian')===k ? 2 : 1}px solid ${edge}`, color:edge }}>{name}</button>)}</div>
       <div className="flex gap-1">{[['chrome','Liquid Chrome'],['vivid','Vivid Drinks']].map(([k,t]) => <button key={k} className={chip((s.mode || 'vivid')===k)} onClick={() => set({ mode:k })}>{t}</button>)}</div>
       <div>Quick buttons, ml<div className="flex gap-2">{s.sizes.map((v,i) => <input key={i} type="number" className={field} defaultValue={v} onBlur={e => { const n = Math.round(+e.target.value); if (n > 0 && n <= 3000) set({ sizes:s.sizes.map((x,j) => j===i ? n : x) }); }}/>)}</div></div>
       <label className="flex justify-between">Hot day / workout +500 ml<input type="checkbox" className="w-6 h-6" checked={s.hot===today} onChange={e => set({ hot: e.target.checked ? today : '' })}/></label>
@@ -241,6 +277,7 @@ function App() {
   const today = dayKey(new Date());
   const goal = s.goal + (s.hot === today ? 500 : 0);
   const [edit, setEdit] = useState(null);
+  useEffect(() => { const k = s.skin || 'obsidian'; document.body.dataset.skin = k; document.querySelector('meta[name=theme-color]').content = '#000000'; }, [s.skin]);
   useEffect(() => { const id = setTimeout(() => { document.body.classList.add('ready'); document.getElementById('splash')?.classList.add('out'); }, Math.max(0, 700 - performance.now())); return () => clearTimeout(id); }, []);
   useEffect(() => translate(s.lang), [s.lang]);
   const lastT = s.log.reduce((m,e) => Math.max(m,e.t), 0);
@@ -320,8 +357,8 @@ function App() {
         </button></div>
       </header>
 
-      <section className={`card relative p-4 transition-all duration-700 ${pct > 100 ? 'pb-12' : ''} ${party ? 'party' : ''}`} aria-label="Hydration widget">
-        <div className="grid grid-cols-[38%_1fr] gap-4 items-center">
+      <section className={`card relative p-4 transition-all duration-700 ${pct >= 100 ? 'pb-24' : ''} ${party ? 'party' : ''}`} aria-label="Hydration widget">
+        <div className="grid grid-cols-[42%_1fr] gap-4 items-center">
           <Gauge pct={pct} splash={splash} colors={colors} />
           <div className="min-w-0">
             {(() => { const st = total >= goal || total > goal*passed + 250 ? 'Optimal' : !onTrack ? 'Behind pace' : Date.now()-lastT > 72e5 ? 'Time to sip' : 'On track';
