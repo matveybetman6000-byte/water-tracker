@@ -17,6 +17,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:#0e1724;color:#fff;font-family:'Nunito Sans',system-ui,sans-serif}
 .card{border-radius:24px;border:1px solid #27425a;background:linear-gradient(165deg,#132f47,#0f1b2b 75%);box-shadow:inset 0 1px 0 #ffffff0d,0 18px 40px #0006}
 button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
+.stream{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:22 5;animation:flow 1.4s linear infinite;transition:stroke .8s}
+@keyframes flow{to{stroke-dashoffset:-54}}
+.drip{animation:drip 1.8s ease-in infinite;transition:fill .8s}
+@keyframes drip{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(22px);opacity:0}}
+.party{border-color:#7dd3fc;box-shadow:0 0 32px #38bdf8aa}
+@media(prefers-reduced-motion:reduce){.stream,.drip{animation:none}}
 </style>
 </head>
 <body>
@@ -30,13 +36,16 @@ button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useRef } = React;
 const { motion, AnimatePresence, MotionConfig } = window.Motion;
-const { Plus, X, Settings, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
+const { Plus, X, Settings, Coffee, CupSoda, Flame, Volume2, VolumeX, GlassWater, Minus } = window.LucideReact;
 
 const KEY = 'water-tracker-v1';
 const SIZES = [250, 330, 500];
 const DRINKS = { Water:1, Tea:.9, Juice:.85, Coffee:.8 };
 const eff = e => e.eff ?? e.ml;
 const stamp = d => new Date(d).setHours(0,0,0,0);
+const COLORS = { Water:['#38bdf8','#0ea5e9'], Tea:['#f59e0b','#d97706'], Juice:['#fb923c','#f97316'], Coffee:['#92400e','#78350f'] };
+const mins = t => +t.slice(0,2)*60 + +t.slice(3);
+const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
 const DEF = { drink:'Water', freezes:[], rem:{ on:false, every:2, from:'09:00', to:'22:00', last:0 }, weight:70, act:'Low' };
 async function notify(body) {
   try {
@@ -80,23 +89,27 @@ function plink() {
 
 const WAVE = 'M0 0' + ' q12.5 -5 25 0 t25 0'.repeat(4) + ' V130 H0Z';
 
-function Gauge({ pct, splash }) {
+function Gauge({ pct, splash, colors }) {
   const level = pct ? 100 - Math.min(pct,100) : 108;
   const wave = (fill, from, to, dur, dy) => (
     <motion.g animate={{ x: [from,to] }} transition={{ duration: dur, repeat: Infinity, ease: 'linear' }}>
-      <path d={WAVE} fill={fill} transform={`translate(0 ${dy})`} />
+      <path d={WAVE} style={{ fill, transition:'fill .8s' }} transform={`translate(0 ${dy})`} />
     </motion.g>
   );
   return (
     <div className="relative aspect-square w-full" role="img" aria-label={`${pct}% of daily goal`}>
-      <div className="absolute inset-0 rounded-full overflow-hidden bg-white/10 border-2 border-sky-200/40 shadow-[0_0_28px_#3db5e555]" style={{ isolation:'isolate' }}>
+      <div className="absolute inset-0 rounded-full overflow-hidden bg-white/10 border-2 border-sky-200/40 " style={{ isolation:'isolate', boxShadow:`0 0 28px ${colors[0]}66`, transition:'box-shadow .8s' }}>
         <svg viewBox="0 0 100 100" className="w-full h-full">
           <motion.g initial={false} animate={{ y: level }} transition={{ type:'spring', stiffness:60, damping:12 }}>
-            {wave('#2778b8', -50, 0, 4.5, -3)}
-            {wave('#4fd0ee', 0, -50, 3, 0)}
+            {wave(colors[1], -50, 0, 4.5, -3)}
+            {wave(colors[0], 0, -50, 3, 0)}
           </motion.g>
         </svg>
       </div>
+      {pct > 100 && <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible pointer-events-none" aria-hidden="true">
+        {['M32 4C10 12 0 32 1 52C2 72 5 88 5 112','M68 4C90 12 100 32 99 52C98 70 95 84 95 104'].map(d => <path key={d} d={d} className="stream" style={{ stroke:colors[0] }}/>)}
+        {[[5,112,0],[95,104,.7],[28,98,1.1],[70,99,.4]].map(([x,y,w]) => <circle key={x} cx={x} cy={y} r="2.5" className="drip" style={{ fill:colors[0], animationDelay:w+'s' }}/>)}
+      </svg>}
       <AnimatePresence>
         {splash > 0 && <motion.div key={splash} className="absolute inset-0 rounded-full border-2 border-cyan-300 pointer-events-none"
           initial={{ scale:1, opacity:.9 }} animate={{ scale:1.3, opacity:0 }} transition={{ duration:.7 }} />}
@@ -129,6 +142,9 @@ function App() {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState(null);
   const [sure, setSure] = useState(false);
+  const [party, setParty] = useState(0);
+  const [tip, setTip] = useState(null);
+  useEffect(() => { if (party) { const id = setTimeout(() => setParty(0), 2500); return () => clearTimeout(id); } }, [party]);
   const today = dayKey(new Date());
   const days = {};
   s.log.forEach(e => { const k = dayKey(new Date(e.t)); days[k] = days[k] || { ml:0 }; days[k].ml += eff(e); days[k].goal = e.goal; });
@@ -145,7 +161,8 @@ function App() {
 
   const add = (ml, drink = s.drink) => {
     const cutoff = daysAgo(365).getTime();
-    setS(p => ({ ...p, log: [...p.log.filter(e => e.t > cutoff), { id: `${Date.now()}-${Math.random()}`, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal }] }));
+    if (total < s.goal && total + Math.round(ml*DRINKS[drink]) >= s.goal) setParty(Date.now());
+    setS(p => ({ ...p, liquid: drink, log: [...p.log.filter(e => e.t > cutoff), { id: `${Date.now()}-${Math.random()}`, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal }] }));
     setSplash(n => n+1);
     if (s.sound) { plink(); navigator.vibrate?.(15); }
   };
@@ -177,6 +194,17 @@ function App() {
   };
   const toggleFreeze = () => setS(p => ({ ...p, freezes: frozen ? p.freezes.map(([a,b]) => [a, b ?? stamp(Date.now())]) : [...p.freezes, [stamp(Date.now()), null]] }));
   const suggested = Math.min(5000, Math.max(1000, Math.round((s.weight*33 + { Low:0, Medium:350, High:700 }[s.act])/250)*250));
+  const colors = COLORS[s.liquid || s.drink];
+  const Icon = { Water:GlassWater, Tea:Coffee, Coffee, Juice:CupSoda }[s.drink];
+  const last = todays[todays.length-1];
+  const from = mins(s.rem.from), span = (mins(s.rem.to) - from + 1440) % 1440 || 1440;
+  const now = new Date(), passed = Math.min(1, Math.max(0, (now.getHours()*60 + now.getMinutes() - from) / span));
+  const onTrack = total >= Math.min(s.goal, s.goal*passed - 250);
+  const week = [6,5,4,3,2,1,0].map(n => ({ n, ...info(n) }));
+  const avg = week.reduce((a,d) => a+d.ml, 0) / 7;
+  const top = Math.max(s.goal, ...week.map(d => d.ml)) * 1.1;
+  let next = clock(Math.max(s.rem.last + s.rem.every*36e5, Date.now()));
+  if ((mins(next) - from + 1440) % 1440 > span) next = s.rem.from;
   const chip = on => `flex-1 py-2 rounded-full text-xs font-bold ${on ? 'bg-[#1f4e6b] text-white' : 'text-[#7a91a3]'}`;
   const field = 'w-full rounded-xl bg-black/30 p-2 text-white';
   const round = 'grid place-items-center h-12 w-12 rounded-full active:scale-90 transition disabled:opacity-30';
@@ -191,29 +219,31 @@ function App() {
         </button></div>
       </header>
 
-      <section className="card p-4" aria-label="Hydration widget">
+      <section className={`card relative p-4 transition-all duration-700 ${pct > 100 ? 'pb-10' : ''} ${party ? 'party' : ''}`} aria-label="Hydration widget">
+        {party > 0 && Array.from({ length:24 }, (_,i) => <motion.span key={`${party}-${i}`} className="absolute left-1/2 top-1/2 w-2 h-2 rounded-sm pointer-events-none" style={{ background:['#38bdf8','#f59e0b','#fb923c','#fff'][i%4] }}
+          initial={{ x:0, y:0, opacity:1 }} animate={{ x:Math.cos(i*.262)*(90+i%3*35), y:Math.sin(i*.262)*(60+i%4*20), rotate:270, opacity:0 }} transition={{ duration:1.4, ease:'easeOut' }}/>)}
         <div className="grid grid-cols-[38%_1fr] gap-4 items-center">
-          <Gauge pct={pct} splash={splash} />
+          <Gauge pct={pct} splash={splash} colors={colors} />
           <div className="min-w-0">
             <div className="text-xs font-bold tracking-[.14em] text-[#4fc3f7]" style={{ textShadow:'0 0 10px #4fc3f788' }}>HYDRATION</div>
             <div className="font-extrabold leading-tight text-[clamp(18px,5.6vw,27px)]" aria-live="polite">{drunk} of {glasses} glasses</div>
             <div className="text-sm text-[#7a91a3]">{total >= s.goal ? 'Goal reached today' : `${litres(s.goal-total)} to go today`}</div>
+            <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
+              <span className={`rounded-full px-2 py-0.5 font-bold ${onTrack ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'}`}>{onTrack ? 'On track' : 'Behind pace'}</span>
+              <span className="text-[#7a91a3]">{last ? `Last drink: ${clock(last.t)}` : 'No drinks yet'}</span>
+            </div>
             <div className="grid grid-cols-8 gap-1 mt-3">
               {Array.from({ length: glasses }, (_,i) => <Drop key={i} full={i < drunk} last={i === drunk-1} />)}
             </div>
           </div>
         </div>
-        <div className="flex justify-end gap-2 mt-4">
-          <button className={`${round} bg-white/5`} onClick={undo} disabled={!todays.length} aria-label="Undo last drink"><Minus/></button>
-          <button className={`${round} bg-[#4fc3f7] text-[#0e1724]`} onClick={() => add(250)} aria-label="Add 250 ml"><Plus strokeWidth={3}/></button>
-        </div>
       </section>
 
       <div className="flex rounded-full bg-black/25 p-1" role="group" aria-label="Drink type">
-        {Object.keys(DRINKS).map(d => <button key={d} aria-pressed={s.drink===d} className={chip(s.drink===d)} onClick={() => setS(p => ({ ...p, drink:d }))}>{d} {Math.round(DRINKS[d]*100)}%</button>)}
+        {Object.keys(DRINKS).map(d => <button key={d} aria-pressed={s.drink===d} className={chip(s.drink===d)} onClick={() => setS(p => ({ ...p, drink:d, liquid:d }))}>{d} {Math.round(DRINKS[d]*100)}%</button>)}
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {SIZES.map(v => <motion.button whileTap={{ scale:.93 }} key={v} onClick={() => add(v)} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><GlassWater size={20} color="#4fc3f7"/>+{v}ml</motion.button>)}
+        {SIZES.map(v => <motion.button whileTap={{ scale:.93 }} key={v} onClick={() => add(v)} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><Icon size={20} color="#4fc3f7"/>+{v}ml<small className="font-normal text-[#7a91a3]">≈ {Math.round(v*DRINKS[s.drink])}ml</small></motion.button>)}
         <button className="card py-3 flex flex-col items-center gap-1 text-sm font-bold" onClick={() => setCustom(custom === null ? '' : null)}><Plus size={20} color="#4fc3f7"/>Custom</button>
       </div>
       {custom !== null && <div className="flex gap-2">
@@ -228,27 +258,22 @@ function App() {
           <div className="text-xs text-[#7a91a3]">{frozen ? 'Frozen ❄' : info(0).met ? 'Today counts' : 'Reach today’s goal to extend it'}</div>
         </section>
         <section className="card p-4">
-          <h2 className="text-sm text-[#7a91a3]">Daily goal</h2>
-          <div className="text-xl font-extrabold">{litres(s.goal)}</div>
-          <div className="flex gap-2 mt-1">
-            <button className={`${round} bg-white/5`} onClick={() => setGoal(-250)} aria-label="Lower goal by 250 ml"><Minus size={18}/></button>
-            <button className={`${round} bg-white/5`} onClick={() => setGoal(250)} aria-label="Raise goal by 250 ml"><Plus size={18}/></button>
-          </div>
+          <h2 className="text-sm text-[#7a91a3]">Weekly avg</h2>
+          <div className="text-xl font-extrabold mt-2">{(avg/1000).toFixed(1)} L / day</div>
+          {s.rem.on && <div className="text-xs text-[#7a91a3]">Next reminder: {next}</div>}
         </section>
       </div>
 
       <section className="card p-4">
-        <h2 className="font-extrabold mb-3">Last 7 days</h2>
-        <div className="flex gap-2">
-          {[6,5,4,3,2,1,0].map(n => { const d = info(n); return (
-            <div key={n} className="flex-1 text-center" title={litres(d.ml)}>
-              <div className="h-24 flex items-end rounded-lg bg-black/25 overflow-hidden">
-                <div className="w-full rounded-lg" style={{ height:`${Math.min(100, d.ml/d.goal*100)}%`, background: d.met ? '#4fd0f7' : '#2b5873', boxShadow: d.met ? '0 0 12px #4fd0f7' : 'none' }} />
-              </div>
-              <div className="text-xs mt-1 text-[#7a91a3]">{daysAgo(n).toLocaleDateString('en-US', { weekday:'short' })}</div>
-              <div className="text-xs h-4 text-[#4fc3f7]">{d.met ? '✓' : isFrozen(n) ? '❄' : ''}</div>
-            </div>); })}
+        <h2 className="font-extrabold mb-8">Last 7 days</h2>
+        <div className="relative h-24 flex gap-2">
+          {week.map(d => <button key={d.n} className="relative flex-1 h-full flex items-end rounded-lg bg-black/25" aria-label={`${daysAgo(d.n).toDateString()}: ${litres(d.ml)}`} onClick={() => setTip(tip === d.n ? null : d.n)}>
+            <div className={`w-full rounded-lg ${d.n === 0 ? 'ring-2 ring-white' : ''}`} style={{ height:`${d.ml/top*100}%`, background: d.n === 0 ? '#7dd3fc' : d.met ? '#2ba6d9' : '#2b5873', boxShadow: d.met ? '0 0 10px #38bdf8' : 'none' }}/>
+            {tip === d.n && <span className="absolute -top-7 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-lg bg-white text-[#0e1724] text-xs font-bold px-2 py-1">{Math.round(d.ml)} ml</span>}
+          </button>)}
+          <div className="absolute inset-x-0 border-t border-dashed border-white/50 pointer-events-none" style={{ bottom:`${s.goal/top*100}%` }}/>
         </div>
+        <div className="flex gap-2 mt-1">{week.map(d => <div key={d.n} className={`flex-1 text-center text-xs ${d.n === 0 ? 'text-white font-bold' : 'text-[#7a91a3]'}`}>{daysAgo(d.n).toLocaleDateString('en-US', { weekday:'short' })}<div className="h-4 text-[#4fc3f7]">{d.met ? '✓' : isFrozen(d.n) ? '❄' : ''}</div></div>)}</div>
       </section>
 
       <section className="card p-4">
@@ -276,7 +301,10 @@ function App() {
         <div role="dialog" aria-label="Settings" className="card w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-5" onClick={e => e.stopPropagation()}>
           <div className="flex justify-between items-center"><h2 className="text-xl font-extrabold">Settings</h2><button className={round} onClick={() => setOpen(false)} aria-label="Close"><X/></button></div>
           <div className="space-y-2">
-            <h3 className="font-bold">Daily goal calculator</h3>
+            <div className="flex items-center gap-2"><h3 className="font-bold flex-1">Daily goal: {litres(s.goal)}</h3>
+              <button className={`${round} bg-white/5`} onClick={() => setGoal(-250)} aria-label="Lower goal by 250 ml"><Minus size={18}/></button>
+              <button className={`${round} bg-white/5`} onClick={() => setGoal(250)} aria-label="Raise goal by 250 ml"><Plus size={18}/></button></div>
+            <h3 className="font-bold">Goal calculator</h3>
             <label className="block text-sm text-[#7a91a3]">Weight, kg<input className={field} type="number" value={s.weight} onChange={e => setS(p => ({ ...p, weight:e.target.value }))}/></label>
             <div className="flex bg-black/25 rounded-full p-1">{['Low','Medium','High'].map(a => <button key={a} className={chip(s.act===a)} onClick={() => setS(p => ({ ...p, act:a }))}>{a}</button>)}</div>
             <button className="w-full rounded-full bg-[#4fc3f7] text-[#0e1724] font-bold py-2 disabled:opacity-30" disabled={!(s.weight >= 30 && s.weight <= 250)} onClick={() => setS(p => ({ ...p, goal:suggested }))}>Apply {litres(suggested)}</button>
