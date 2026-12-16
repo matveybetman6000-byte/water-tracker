@@ -23,6 +23,8 @@ button:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
 @keyframes ripple{0%,77%{transform:scale(.2);opacity:0}79%{opacity:.9}100%{transform:scale(1.8);opacity:0}}
 .party{border-color:#7dd3fc;box-shadow:0 0 32px #38bdf8aa}
 @media(prefers-reduced-motion:reduce){.drip,.ripple{animation:none}}
+body[data-theme=sunset]{background:#1f1220}body[data-theme=sunset] .card{background:linear-gradient(165deg,#4a2140,#241426);border-color:#6d3656}
+body[data-theme=amoled]{background:#000}body[data-theme=amoled] .card{background:#080a0d;border-color:#1c2630}
 </style>
 </head>
 <body>
@@ -40,13 +42,13 @@ const { Plus, X, Settings, Coffee, CupSoda, Flame, Volume2, VolumeX, GlassWater,
 
 const KEY = 'water-tracker-v1';
 const SIZES = [250, 330, 500];
-const DRINKS = { Water:1, Tea:.9, Juice:.85, Coffee:.8 };
+const DRINKS = { Water:1, Tea:.9, Juice:.85, Coffee:.8, Milk:.9, Soda:.8 };
 const eff = e => e.eff ?? e.ml;
 const stamp = d => new Date(d).setHours(0,0,0,0);
-const COLORS = { Water:['#38bdf8','#0ea5e9'], Tea:['#f59e0b','#d97706'], Juice:['#fb923c','#f97316'], Coffee:['#92400e','#78350f'] };
+const COLORS = { Water:['#38bdf8','#0ea5e9'], Tea:['#f59e0b','#d97706'], Juice:['#fb923c','#f97316'], Coffee:['#92400e','#78350f'], Milk:['#e2e8f0','#cbd5e1'], Soda:['#ec4899','#db2777'] };
 const mins = t => +t.slice(0,2)*60 + +t.slice(3);
 const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
-const DEF = { drink:'Water', freezes:[], rem:{ on:false, every:2, from:'09:00', to:'22:00', last:0 }, weight:70, act:'Low' };
+const DEF = { sizes:[250,330,500], lang:'en', theme:'ocean', hot:'', drink:'Water', freezes:[], rem:{ on:false, every:2, from:'09:00', to:'22:00', last:0 }, weight:70, act:'Low' };
 async function notify(body) {
   try {
     const r = await navigator.serviceWorker.ready;
@@ -135,6 +137,72 @@ const Drop = ({ full, last, colors }) => (
   </motion.svg>
 );
 
+const local = t => new Date(t - new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const RU = Object.entries({'Water tracker':'Трекер воды','HYDRATION':'ГИДРАТАЦИЯ','glasses':'стаканов','of':'из','to go today':'осталось сегодня','Goal reached today':'Цель достигнута','On track':'По графику','Behind pace':'Отстаёте','Last drink':'Последний приём','No drinks yet':'Пока пусто','Water':'Вода','Tea':'Чай','Juice':'Сок','Coffee':'Кофе','Milk':'Молоко','Soda':'Газировка','Custom':'Свой','Amount in ml, e.g. 750':'Объём в мл, например 750','Add past drink':'Добавить задним числом','Add':'Добавить','day streak':'дней подряд','Frozen':'Заморожен','Today counts':'Сегодня засчитан','Reach today’s goal to extend it':'Выполните цель, чтобы продлить','Weekly avg':'Среднее за неделю','L / day':'л / день','Next reminder':'Напоминание','Last 7 days':'Последние 7 дней','Mon':'Пн','Tue':'Вт','Wed':'Ср','Thu':'Чт','Fri':'Пт','Sat':'Сб','Sun':'Вс','Today’s log':'Записи за сегодня','No water logged yet. Tap + to add your first glass.':'Записей нет. Нажмите кнопку с объёмом.','counts':'зачтено','ml':'мл','L':'л','Settings':'Настройки','Daily goal':'Цель на день','Goal calculator':'Расчёт нормы','Weight, kg':'Вес, кг','Low':'Низкая','Medium':'Средняя','High':'Высокая','Apply':'Применить','A rough estimate, not medical advice.':'Примерная оценка, не медицинский совет.','Reminders work only while the app is running.':'Напоминания работают, пока приложение запущено.','Reminders':'Напоминания','Every':'Каждые','h':'ч','Streak freeze (vacation)':'Заморозка стрика','Clear all history':'Очистить историю','Tap again to delete all history':'Нажмите ещё раз для удаления','Undo':'Отменить','Over 1 L in the last hour. Slow down: too much water at once can be harmful.':'Больше 1 л за час. Притормозите: слишком много воды за раз вредно.','Happy cat':'Кот счастлив','Cat is content':'Кот доволен','Cat is thirsty':'Кот хочет пить','Cancel':'Отмена','Save':'Сохранить','Statistics':'Статистика','By hour':'По часам','Best streak':'Лучший стрик','Goal days':'Дней с целью','vs last week':'к прошлой неделе','Badges':'Значки','days':'дней','Share week':'Поделиться неделей','Language':'Язык','Theme':'Тема','Quick buttons, ml':'Быстрые кнопки, мл','Hot day / workout +500 ml':'Жара или тренировка +500 мл','Export CSV':'Экспорт CSV','Backup':'Резервная копия','Restore':'Восстановить'}).sort((a,b) => b[0].length-a[0].length).map(([k,v]) => [new RegExp('(?<![A-Za-z])'+k.replace(/[.+()]/g,'\\$&')+'(?![A-Za-z])','g'), v]);
+function translate(lang) {
+  if (lang !== 'ru') return;
+  const tr = x => RU.reduce((a,[r,v]) => a.replace(r,v), x);
+  const run = () => {
+    const w = document.createTreeWalker(document.getElementById('root'), NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+    document.querySelectorAll('input[placeholder]').forEach(i => { const v = tr(i.placeholder); if (v !== i.placeholder) i.placeholder = v; });
+  };
+  run();
+  const o = new MutationObserver(run); o.observe(document.getElementById('root'), { subtree:true, childList:true, characterData:true });
+  return () => o.disconnect();
+}
+function save(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+
+function Stats({ s, info, goal }) {
+  let best = 0, run = 0, met = 0;
+  for (let n = 365; n >= 0; n--) { if (info(n).met) { run++; met++; best = Math.max(best,run); } else run = 0; }
+  const avg = from => Array.from({ length:7 }, (_,i) => info(from+i).ml).reduce((a,b) => a+b) / 7;
+  const prev = avg(7), diff = prev ? Math.round((avg(0)/prev-1)*100) : 0;
+  const hours = Array(24).fill(0); const types = {}; let all = 0;
+  s.log.forEach(e => { hours[new Date(e.t).getHours()] += e.ml; types[e.type || 'Water'] = (types[e.type || 'Water'] || 0) + e.ml; all += e.ml; });
+  const now = new Date(), count = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate(), shift = (new Date(now.getFullYear(), now.getMonth(), 1).getDay()+6)%7;
+  const share = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 1080; const x = c.getContext('2d'), ru = s.lang === 'ru';
+    x.fillStyle = '#0e1724'; x.fillRect(0,0,1080,1080); x.fillStyle = '#4fc3f7'; x.textAlign = 'center';
+    x.font = 'bold 70px sans-serif'; x.fillText(ru ? 'Моя неделя' : 'My week', 540, 300);
+    x.font = 'bold 150px sans-serif'; x.fillText((avg(0)/1000).toFixed(1) + (ru ? ' л/день' : ' L/day'), 540, 560);
+    x.font = '60px sans-serif'; x.fillText((ru ? 'Лучший стрик: ' : 'Best streak: ') + best, 540, 760);
+    c.toBlob(b => { const f = new File([b], 'week.png', { type:'image/png' }); if (navigator.canShare?.({ files:[f] })) navigator.share({ files:[f] }).catch(() => {}); else save('week.png', b, 'image/png'); });
+  };
+  return (
+    <details className="card p-4">
+      <summary className="font-extrabold cursor-pointer">Statistics</summary>
+      <div className="space-y-4 mt-3 text-sm">
+        <div>{now.toLocaleDateString(s.lang === 'ru' ? 'ru' : 'en-US', { month:'long', year:'numeric' })}</div>
+        <div className="grid grid-cols-7 gap-1 text-center">{Array.from({ length:shift }, (_,i) => <span key={'e'+i}/>)}{Array.from({ length:count }, (_,i) => { const n = now.getDate()-i-1; return <span key={i} className={`rounded-lg py-1 ${n >= 0 && info(n).met ? 'bg-sky-400 text-slate-900 font-bold' : 'bg-black/25'} ${n === 0 ? 'ring-1 ring-white' : ''}`}>{i+1}</span>; })}</div>
+        <div>By hour</div>
+        <div className="flex items-end gap-px h-16">{hours.map((v,i) => <div key={i} title={`${i}:00`} className="flex-1 bg-sky-400" style={{ height:`${v/Math.max(1,...hours)*100}%` }}/>)}</div>
+        <div className="flex justify-between text-xs text-[#7a91a3]"><span>0:00</span><span>12:00</span><span>23:00</span></div>
+        {Object.entries(types).map(([k,v]) => <div key={k}><div className="flex justify-between"><span>{k}</span><span>{Math.round(v/all*100)}%</span></div><div className="h-2 rounded-full" style={{ width:`${v/all*100}%`, background:COLORS[k][0] }}/></div>)}
+        <div className="grid grid-cols-3 gap-2 text-center"><div>Best streak<b className="block text-xl">{best}</b></div><div>Goal days<b className="block text-xl">{met}</b></div><div>vs last week<b className="block text-xl">{diff > 0 ? '+' : ''}{diff}%</b></div></div>
+        <div>Badges</div>
+        <div className="grid grid-cols-3 gap-2 text-center">{[[7,'🥉'],[30,'🥈'],[100,'🥇']].map(([n,m]) => <div key={n} className={best >= n ? '' : 'opacity-30 grayscale'}><span className="text-3xl block">{m}</span>{n} days</div>)}</div>
+        <button className="w-full rounded-full bg-[#4fc3f7] text-[#0e1724] font-bold py-2" onClick={share}>Share week</button>
+      </div>
+    </details>
+  );
+}
+
+function More({ s, setS, field, chip, today }) {
+  const set = v => setS(p => ({ ...p, ...v }));
+  const csv = () => save('water.csv', 'time,drink,ml,counted\n' + s.log.map(e => [local(e.t), e.type || 'Water', e.ml, eff(e)].join(',')).join('\n'), 'text/csv');
+  const restore = async ev => { try { const d = JSON.parse(await ev.target.files[0].text()); if (!Array.isArray(d.log) || !(d.goal > 0)) throw 0; setS({ ...DEF, ...d }); location.hash = ''; setTimeout(() => location.reload(), 200); } catch (e) { alert('Wrong file'); } };
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2 items-center"><b className="flex-1">Language</b>{['en','ru'].map(l => <button key={l} className={chip(s.lang===l)} onClick={() => { if (l === s.lang) return; localStorage.setItem(KEY, JSON.stringify({ ...s, lang:l })); location.reload(); }}>{l.toUpperCase()}</button>)}</div>
+      <div className="flex gap-1 items-center"><b className="flex-1">Theme</b>{[['ocean','🌊'],['sunset','🌇'],['amoled','⚫']].map(([t,i]) => <button key={t} aria-label={t} className={chip(s.theme===t)} onClick={() => set({ theme:t })}>{i}</button>)}</div>
+      <div>Quick buttons, ml<div className="flex gap-2">{s.sizes.map((v,i) => <input key={i} type="number" className={field} defaultValue={v} onBlur={e => { const n = Math.round(+e.target.value); if (n > 0 && n <= 3000) set({ sizes:s.sizes.map((x,j) => j===i ? n : x) }); }}/>)}</div></div>
+      <label className="flex justify-between">Hot day / workout +500 ml<input type="checkbox" className="w-6 h-6" checked={s.hot===today} onChange={e => set({ hot: e.target.checked ? today : '' })}/></label>
+      <div className="flex gap-2"><button className={chip(true)} onClick={csv}>Export CSV</button><button className={chip(true)} onClick={() => save('water-backup.json', JSON.stringify(s), 'application/json')}>Backup</button><label className={chip(true)+' text-center cursor-pointer'}>Restore<input type="file" accept=".json" className="hidden" onChange={restore}/></label></div>
+    </div>
+  );
+}
+
 function App() {
   const [s, setS] = useState(load);
   const [splash, setSplash] = useState(0);
@@ -151,14 +219,20 @@ function App() {
   useEffect(() => { if (toast) { const id = setTimeout(() => setToast(null), 5000); return () => clearTimeout(id); } }, [toast]);
   useEffect(() => { if (party) { const id = setTimeout(() => setParty(0), 2500); return () => clearTimeout(id); } }, [party]);
   const today = dayKey(new Date());
+  const goal = s.goal + (s.hot === today ? 500 : 0);
+  const [edit, setEdit] = useState(null);
+  useEffect(() => { document.body.dataset.theme = s.theme; }, [s.theme]);
+  useEffect(() => translate(s.lang), [s.lang]);
+  const lastT = s.log.reduce((m,e) => Math.max(m,e.t), 0);
+  const hour = s.log.filter(e => e.t > Date.now()-36e5 && e.t <= Date.now()).reduce((a,e) => a+e.ml, 0);
   const days = {};
   s.log.forEach(e => { const k = dayKey(new Date(e.t)); days[k] = days[k] || { ml:0 }; days[k].ml += eff(e); days[k].goal = e.goal; });
   const todays = s.log.filter(e => dayKey(new Date(e.t)) === today);
   const total = Math.round(todays.reduce((a,e) => a+eff(e), 0));
-  const glasses = Math.round(s.goal / 250);
+  const glasses = Math.round(goal / 250);
   const drunk = Math.floor(total / 250);
-  const pct = Math.floor(total / s.goal * 100);
-  const info = n => { const d = days[dayKey(daysAgo(n))]; const goal = n && d ? d.goal : s.goal; return { ml: d ? d.ml : 0, goal, met: !!d && d.ml >= goal }; };
+  const pct = Math.floor(total / goal * 100);
+  const info = n => { const d = days[dayKey(daysAgo(n))]; const g = n && d ? d.goal : goal; return { ml: d ? d.ml : 0, goal: g, met: !!d && d.ml >= g }; };
   const isFrozen = n => { const t = stamp(daysAgo(n)); return s.freezes.some(([a,b]) => t >= a && (b === null || t <= b)); };
   const frozen = s.freezes.some(f => f[1] === null);
   let streak = info(0).met ? 1 : 0;
@@ -168,8 +242,8 @@ function App() {
     const cutoff = daysAgo(365).getTime();
     const id = `${Date.now()}-${Math.random()}`;
     setToast({ id, text: `${drink} +${ml}ml` });
-    if (total < s.goal && total + Math.round(ml*DRINKS[drink]) >= s.goal) setParty(Date.now());
-    setS(p => ({ ...p, liquid: drink, log: [...p.log.filter(e => e.t > cutoff), { id, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal }] }));
+    if (total < goal && total + Math.round(ml*DRINKS[drink]) >= goal) setParty(Date.now());
+    setS(p => ({ ...p, liquid: drink, log: [...p.log.filter(e => e.t > cutoff), { id, ml, type: drink, eff: Math.round(ml*DRINKS[drink]), t: Date.now(), goal: p.goal + (p.hot === dayKey(new Date()) ? 500 : 0) }] }));
     setSplash(n => n+1);
     if (s.sound) { plink(); navigator.vibrate?.(15); }
   };
@@ -189,11 +263,11 @@ function App() {
     const check = () => {
       const r = s.rem, now = new Date(), hm = now.toTimeString().slice(0,5);
       const inside = r.from <= r.to ? hm >= r.from && hm <= r.to : hm >= r.from || hm <= r.to;
-      if (r.on && inside && total < s.goal && Date.now()-r.last >= r.every*36e5) { notify(`Time to drink. ${litres(s.goal-total)} to go.`); setRem({ last: Date.now() }); }
+      if (r.on && inside && total < goal && Date.now()-Math.max(r.last,lastT) >= r.every*36e5) { notify(`Time to drink. ${litres(goal-total)} to go.`); setRem({ last: Date.now() }); }
     };
     const id = setInterval(check, 30000);
     return () => clearInterval(id);
-  }, [s.rem, s.goal, total]);
+  }, [s.rem, goal, total, lastT]);
   const toggleRem = async () => {
     if (s.rem.on) return setRem({ on:false });
     if (!('Notification' in window) || await Notification.requestPermission() !== 'granted') return alert('Notifications are blocked or not supported. Allow them in the browser settings.');
@@ -202,15 +276,15 @@ function App() {
   const toggleFreeze = () => setS(p => ({ ...p, freezes: frozen ? p.freezes.map(([a,b]) => [a, b ?? stamp(Date.now())]) : [...p.freezes, [stamp(Date.now()), null]] }));
   const suggested = Math.min(5000, Math.max(1000, Math.round((s.weight*33 + { Low:0, Medium:350, High:700 }[s.act])/250)*250));
   const colors = COLORS[s.liquid || s.drink];
-  const Icon = { Water:GlassWater, Tea:Coffee, Coffee, Juice:CupSoda }[s.drink];
+  const Icon = { Water:GlassWater, Tea:Coffee, Coffee, Juice:CupSoda }[s.drink] || GlassWater;
   const last = todays[todays.length-1];
   const from = mins(s.rem.from), span = (mins(s.rem.to) - from + 1440) % 1440 || 1440;
   const now = new Date(), passed = Math.min(1, Math.max(0, (now.getHours()*60 + now.getMinutes() - from) / span));
-  const onTrack = total >= Math.min(s.goal, s.goal*passed - 250);
+  const onTrack = total >= Math.min(goal, goal*passed - 250);
   const week = [6,5,4,3,2,1,0].map(n => ({ n, ...info(n) }));
   const avg = week.reduce((a,d) => a+d.ml, 0) / 7;
-  const top = Math.max(s.goal, ...week.map(d => d.ml)) * 1.1;
-  let next = clock(Math.max(s.rem.last + s.rem.every*36e5, Date.now()));
+  const top = Math.max(goal, ...week.map(d => d.ml)) * 1.1;
+  let next = clock(Math.max(Math.max(s.rem.last,lastT) + s.rem.every*36e5, Date.now()));
   if ((mins(next) - from + 1440) % 1440 > span) next = s.rem.from;
   const chip = on => `flex-1 py-2 rounded-full text-xs font-bold ${on ? 'bg-[#1f4e6b] text-white' : 'text-[#7a91a3]'}`;
   const field = 'w-full rounded-xl bg-black/30 p-2 text-white';
@@ -234,7 +308,7 @@ function App() {
           <div className="min-w-0">
             <div className="text-xs font-bold tracking-[.14em] text-[#4fc3f7]" style={{ textShadow:'0 0 10px #4fc3f788' }}>HYDRATION</div>
             <div className="font-extrabold leading-tight text-[clamp(18px,5.6vw,27px)]" aria-live="polite">{drunk} of {glasses} glasses</div>
-            <div className="text-sm text-[#7a91a3]">{total >= s.goal ? 'Goal reached today' : `${litres(s.goal-total)} to go today`}</div>
+            <div className="text-sm text-[#7a91a3]">{total >= goal ? 'Goal reached today' : `${litres(goal-total)} to go today`}</div>
             <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
               <span className={`rounded-full px-2 py-0.5 font-bold ${onTrack ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'}`}>{onTrack ? 'On track' : 'Behind pace'}</span>
               <span className="text-[#7a91a3]">{last ? `Last drink: ${clock(last.t)}` : 'No drinks yet'}</span>
@@ -246,11 +320,17 @@ function App() {
         </div>
       </section>
 
-      <div className="flex rounded-full bg-black/25 p-1" role="group" aria-label="Drink type">
+      {hour > 1000 && <p role="alert" className="card p-3 text-sm text-amber-300">Over 1 L in the last hour. Slow down: too much water at once can be harmful.</p>}
+      <div className="card p-3 flex items-center gap-3">
+        <motion.img src="icon-192.png" alt="" className="w-16 h-16 rounded-2xl" animate={pct >= 100 ? { y:[0,-8,0] } : { y:0 }} transition={{ repeat: pct >= 100 ? Infinity : 0, duration:1 }}/>
+        <b className="flex-1 text-sm">{pct >= 100 ? 'Happy cat 😻' : pct >= 50 ? 'Cat is content 🙂' : 'Cat is thirsty 😿'}</b>
+        <span className="text-4xl" title="Your plant grows with your streak">{streak >= 30 ? '🌳' : streak >= 7 ? '🪴' : streak >= 3 ? '🌿' : '🌱'}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-1 rounded-3xl bg-black/25 p-1" role="group" aria-label="Drink type">
         {Object.keys(DRINKS).map(d => <button key={d} aria-pressed={s.drink===d} className={chip(s.drink===d)} onClick={() => setS(p => ({ ...p, drink:d, liquid:d }))}>{d} {Math.round(DRINKS[d]*100)}%</button>)}
       </div>
       <div className="grid grid-cols-4 gap-2">
-        {SIZES.map(v => <motion.button whileTap={{ scale:.93 }} key={v} onClick={() => add(v)} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><Icon size={20} color="#4fc3f7"/>+{v}ml<small className="font-normal text-[#7a91a3]">≈ {Math.round(v*DRINKS[s.drink])}ml</small></motion.button>)}
+        {s.sizes.map((v,i) => <motion.button whileTap={{ scale:.93 }} key={i} onClick={() => add(v)} data-i={i} className="card py-3 flex flex-col items-center gap-1 text-sm font-bold"><Icon size={20} color="#4fc3f7"/>+{v}ml<small className="font-normal text-[#7a91a3]">≈ {Math.round(v*DRINKS[s.drink])}ml</small></motion.button>)}
         <button className="card py-3 flex flex-col items-center gap-1 text-sm font-bold" onClick={() => setCustom(custom === null ? '' : null)}><Plus size={20} color="#4fc3f7"/>Custom</button>
       </div>
       {custom !== null && <div className="flex gap-2">
@@ -278,7 +358,7 @@ function App() {
             <div className={`w-full rounded-lg ${d.n === 0 ? 'ring-2 ring-white' : ''}`} style={{ height:`${d.ml/top*100}%`, background: d.n === 0 ? '#7dd3fc' : d.met ? '#2ba6d9' : '#2b5873', boxShadow: d.met ? '0 0 10px #38bdf8' : 'none' }}/>
             {tip === d.n && <span className="absolute -top-7 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-lg bg-white text-[#0e1724] text-xs font-bold px-2 py-1">{Math.round(d.ml)} ml</span>}
           </button>)}
-          <div className="absolute inset-x-0 border-t border-dashed border-white/50 pointer-events-none" style={{ bottom:`${s.goal/top*100}%` }}/>
+          <div className="absolute inset-x-0 border-t border-dashed border-white/50 pointer-events-none" style={{ bottom:`${goal/top*100}%` }}/>
         </div>
         <div className="flex gap-2 mt-1">{week.map(d => <div key={d.n} className={`flex-1 text-center text-xs ${d.n === 0 ? 'text-white font-bold' : 'text-[#7a91a3]'}`}>{daysAgo(d.n).toLocaleDateString('en-US', { weekday:'short' })}<div className="h-4 text-[#4fc3f7]">{d.met ? '✓' : isFrozen(d.n) ? '❄' : ''}</div></div>)}</div>
       </section>
@@ -295,7 +375,7 @@ function App() {
               <motion.li key={e.id} layout initial={{ opacity:0, x:-20 }} animate={{ opacity:1, x:0 }} exit={{ opacity:0, x:20 }}
                 className="flex items-center gap-3 py-2 border-t border-white/5">
                 <GlassWater size={18} color="#4fc3f7"/>
-                <b className="flex-1">{e.type || 'Water'} {e.ml} ml {eff(e) !== e.ml && <small className="text-[#7a91a3]">counts {eff(e)}</small>}</b>
+                <b className="flex-1 cursor-pointer" onClick={() => setEdit({ id:e.id, ml:e.ml, type:e.type || 'Water', time:local(e.t) })}>✎ {e.type || 'Water'} {e.ml} ml {eff(e) !== e.ml && <small className="text-[#7a91a3]">counts {eff(e)}</small>}</b>
                 <time className="text-sm text-[#7a91a3]">{new Date(e.t).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</time>
                 <button className="p-2 text-[#7a91a3]" onClick={() => remove(e.id)} aria-label="Delete entry"><X size={16}/></button>
               </motion.li>
@@ -304,6 +384,20 @@ function App() {
         </ul>
       </section>
 
+      <button className="card w-full py-3 font-bold" onClick={() => setEdit({ ml:250, type:'Water', time:local(Date.now()) })}>Add past drink</button>
+      <Stats s={s} info={info} goal={goal}/>
+      {edit && <div className="fixed inset-0 z-20 bg-black/70 flex items-center justify-center p-4">
+        <div className="card w-full max-w-sm p-4 space-y-3">
+          <input className={field} type="number" aria-label="Amount" value={edit.ml} onChange={e => setEdit({ ...edit, ml:e.target.value })}/>
+          <select className={field} value={edit.type} onChange={e => setEdit({ ...edit, type:e.target.value })}>{Object.keys(DRINKS).map(d => <option key={d} value={d}>{d}</option>)}</select>
+          <input className={field} type="datetime-local" value={edit.time} onChange={e => setEdit({ ...edit, time:e.target.value })}/>
+          <div className="flex gap-2"><button className={chip(false)} onClick={() => setEdit(null)}>Cancel</button><button className={chip(true)} onClick={() => {
+            const ml = Math.round(+edit.ml), t = new Date(edit.time).getTime();
+            if (!(ml > 0 && ml <= 3000) || !(t <= Date.now()+60000)) return;
+            setS(p => ({ ...p, log:[...p.log.filter(e => e.id !== edit.id), { id:edit.id || String(Date.now()), ml, type:edit.type, eff:Math.round(ml*DRINKS[edit.type]), t, goal:p.goal }].sort((a,b) => a.t-b.t) }));
+            setEdit(null); }}>Save</button></div>
+        </div>
+      </div>}
       {toast && <div role="status" className="fixed left-4 right-4 max-w-md mx-auto flex items-center justify-between rounded-2xl bg-white text-[#0e1724] px-4 py-2 font-bold shadow-xl" style={{ bottom:'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
         {toast.text}<button className="p-2 text-sky-700" onClick={() => { remove(toast.id); setToast(null); }}>Undo</button>
       </div>}
@@ -314,6 +408,7 @@ function App() {
             <div className="flex items-center gap-2"><h3 className="font-bold flex-1">Daily goal: {litres(s.goal)}</h3>
               <button className={`${round} bg-white/5`} onClick={() => setGoal(-250)} aria-label="Lower goal by 250 ml"><Minus size={18}/></button>
               <button className={`${round} bg-white/5`} onClick={() => setGoal(250)} aria-label="Raise goal by 250 ml"><Plus size={18}/></button></div>
+            <More s={s} setS={setS} field={field} chip={chip} today={today}/>
             <h3 className="font-bold">Goal calculator</h3>
             <label className="block text-sm text-[#7a91a3]">Weight, kg<input className={field} type="number" value={s.weight} onChange={e => setS(p => ({ ...p, weight:e.target.value }))}/></label>
             <div className="flex bg-black/25 rounded-full p-1">{['Low','Medium','High'].map(a => <button key={a} className={chip(s.act===a)} onClick={() => setS(p => ({ ...p, act:a }))}>{a}</button>)}</div>
